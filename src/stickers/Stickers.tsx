@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { ting } from "../audio/jingle";
+import { ting } from "../audio/music";
+import { Cat, FRAME, type CatId } from "../cats/Cat";
 import { ART, type StickerId } from "./art";
 
 // Where a sticker is stuck: its middle, as a share of the card, its width as a share of the card's
-// width, and its tilt. A sticker is either one of the card's own drawings (`art`) or one of the
-// sticker pictures in public/stickers (`file`), which are shown just as they are.
-type Spot = { x: number; y: number; size: number; tilt: number } & ({ art: StickerId } | { file: string; label: string });
+// width, and its tilt. A sticker is one of the card's own drawings (`art`), one of the sticker pictures
+// in public/stickers (`file`), which are shown just as they are, or a bongo cat (`cat`).
+type Spot = { x: number; y: number; size: number; tilt: number } & (
+  | { art: StickerId }
+  | { file: string; label: string }
+  | { cat: CatId; label: string }
+);
 
 // A phone held upright has room for a few, in the corners and beside the scene.
 const UPRIGHT: Spot[] = [
@@ -13,24 +18,29 @@ const UPRIGHT: Spot[] = [
   { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 86, y: 13.5, size: 19, tilt: 10 },
   { art: "holly", x: 8, y: 33, size: 13, tilt: -20 },
   { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 90, y: 36, size: 19, tilt: 12 },
-  { file: "snoopy-winter/snowman.webp", label: "Snoopy snowman", x: 11, y: 95, size: 20, tilt: -8 },
-  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 89, y: 95, size: 21, tilt: 8 },
+  { cat: "drums", label: "Bongo Cat on the bongos", x: 18.5, y: 86.5, size: 31, tilt: -3 },
+  { cat: "tune", label: "Bongo Cat on the marimba", x: 51, y: 88, size: 33.9, tilt: 2 },
+  { cat: "shaker", label: "Bongo Cat on the tambourine", x: 82.5, y: 86.5, size: 26.9, tilt: -2 },
 ];
 
 // On a wide screen the greeting is on the left, so they gather above and below it, and down the right.
 const WIDE: Spot[] = [
   { file: "snoopy-winter/blue-puffer.webp", label: "Snoopy in a blue coat", x: 5.3, y: 12.4, size: 5.3, tilt: -10 },
   { art: "star", x: 13, y: 10.5, size: 3.5, tilt: 12 },
-  { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 20.5, y: 13.8, size: 5.6, tilt: 8 },
+  { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 20.5, y: 13, size: 5.6, tilt: 8 },
   { art: "holly", x: 28.5, y: 11.5, size: 3.4, tilt: -14 },
   { file: "hello-kitty/hello-kitty-peeking.webp", label: "Hello Kitty peeking", x: 35.5, y: 18.5, size: 5.2, tilt: 6 },
   { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 43, y: 15, size: 5, tilt: -8 },
 
-  // The video has the bottom edge from here to the planet, so these keep to its left and above it.
-  { file: "snoopy-winter/snowman.webp", label: "Snoopy snowman", x: 4.9, y: 88, size: 5.2, tilt: -8 },
-  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 9.9, y: 80, size: 4.8, tilt: 6 },
-  { file: "snoopy-v2/hug-bow.webp", label: "Snoopy hugging Woodstock", x: 31.5, y: 61, size: 5, tilt: -10 },
-  { art: "bauble", x: 35.5, y: 90.5, size: 3.3, tilt: 10 },
+  { file: "snoopy-v2/hug-bow.webp", label: "Snoopy hugging Woodstock", x: 27.5, y: 57, size: 5, tilt: -10 },
+  { art: "bauble", x: 30.8, y: 68, size: 3.1, tilt: 10 },
+  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 34.6, y: 57.5, size: 5, tilt: 6 },
+  { file: "snoopy-winter/snowman.webp", label: "Snoopy snowman", x: 41.5, y: 63, size: 5, tilt: -8 },
+
+  // The band plays along the bottom, under the greeting.
+  { cat: "drums", label: "Bongo Cat on the bongos", x: 9.4, y: 85, size: 12.6, tilt: -3 },
+  { cat: "shaker", label: "Bongo Cat on the tambourine", x: 21.8, y: 87, size: 10.9, tilt: 2 },
+  { cat: "tune", label: "Bongo Cat on the marimba", x: 34.4, y: 84.4, size: 13.8, tilt: -1 },
 
   { art: "bell", x: 86, y: 13, size: 3.4, tilt: -12 },
   { file: "snoopy-winter/pompoms.webp", label: "Snoopy with pompoms", x: 93.5, y: 22, size: 6, tilt: 8 },
@@ -40,7 +50,7 @@ const WIDE: Spot[] = [
   { file: "hello-kitty.png", label: "Hello Kitty", x: 86.5, y: 33, size: 4.4, tilt: 8 },
 ];
 
-function Sticker({ spot, order }: { spot: Spot; order: number }) {
+function Sticker({ spot, order, still, quiet }: { spot: Spot; order: number; still: boolean; quiet: boolean }) {
   const button = useRef<HTMLButtonElement>(null);
   const drag = useRef({ x: 0, y: 0, fromX: 0, fromY: 0, moved: false, held: false });
   const [wiggle, setWiggle] = useState(0);
@@ -60,6 +70,7 @@ function Sticker({ spot, order }: { spot: Spot; order: number }) {
           "--size": `min(${spot.size}vw, ${(spot.size * 2.1).toFixed(1)}vh)`,
           "--tilt": `${spot.tilt}deg`,
           "--order": order,
+          ...("cat" in spot && { "--ratio": FRAME[spot.cat].wide / FRAME[spot.cat].high }),
         } as React.CSSProperties
       }
       onPointerDown={(event) => {
@@ -97,6 +108,10 @@ function Sticker({ spot, order }: { spot: Spot; order: number }) {
             <drawn.Art />
           </g>
         </svg>
+      ) : "cat" in spot ? (
+        <span key={wiggle} className={wiggle ? "sticker__art is-wiggling" : "sticker__art"}>
+          <Cat id={spot.cat} still={still} quiet={quiet} />
+        </span>
       ) : (
         <img className="sticker__art" src={`${import.meta.env.BASE_URL}stickers/${(spot as { file: string }).file}`} alt="" draggable={false} />
       )}
@@ -105,7 +120,7 @@ function Sticker({ spot, order }: { spot: Spot; order: number }) {
 }
 
 // Stickers around the edges of the card. Each can be tapped, and dragged somewhere else.
-export function Stickers() {
+export function Stickers({ still, quiet }: { still: boolean; quiet: boolean }) {
   const [upright, setUpright] = useState(() => window.matchMedia("(max-aspect-ratio: 5/4)").matches);
 
   useEffect(() => {
@@ -135,7 +150,7 @@ export function Stickers() {
         </filter>
       </svg>
       {spots.map((spot, index) => (
-        <Sticker key={`${upright}-${index}`} spot={spot} order={index} />
+        <Sticker key={`${upright}-${index}`} spot={spot} order={index} still={still} quiet={quiet} />
       ))}
     </div>
   );

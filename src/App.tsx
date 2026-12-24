@@ -243,7 +243,7 @@ export default function App() {
         </button>
       </header>
 
-      <Stickers />
+      <Stickers still={still} quiet={quiet} />
 
       {note && (
         <aside className="note" role="status">
