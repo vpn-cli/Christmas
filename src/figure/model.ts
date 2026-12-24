@@ -729,3 +729,27 @@ function buildHat() {
     bobbleAt: [0.9, 0.38, 0.12] as [number, number, number],
   };
 }
+
+// How much further apart the shoulders of someone well built are.
+export const STRONG = 1.13;
+
+// The muscles of the chest, which show through what is worn over them.
+const CHEST: Bump[] = [-1, 1].map((side) => ({ x: side * 0.31, y: -1.46, size: 0.24, push: 0.05 }));
+
+// A piece of clothing for the body, recut for someone well built: broad across the shoulders and
+// deep in the chest, narrowing to the waist.
+function recut(geometry: THREE.BufferGeometry) {
+  const copy = geometry.clone();
+  const position = copy.getAttribute("position");
+  const { lerp, smoothstep } = THREE.MathUtils;
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    const chest = smoothstep(y, -2.35, -1.5);
+    // The neck stays as it was, so the collar still fits.
+    const neck = smoothstep(y, -1.14, -0.98);
+    position.setX(i, position.getX(i) * lerp(lerp(1.02, STRONG + 0.01, chest), 1.06, neck));
+    position.setZ(i, position.getZ(i) * lerp(lerp(1, 1.06, chest), 1.02, neck));
+  }
+  copy.computeVertexNormals();
+  return copy;
+}
