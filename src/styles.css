@@ -520,7 +520,6 @@ img.sticker__art {
 }
 
 .postmark {
-  color: rgb(74 23 20 / 0.62);
   overflow: visible;
 }
 
@@ -677,7 +676,7 @@ img.sticker__art {
 }
 
 /* The letter, open over the card: a folded card with a sticker of the three on the left, and
-   the words on the right. */
+   the words on the right. What is on it is as large as the card allows, so that it keeps its shape. */
 .letter {
   position: absolute;
   inset: 0;
@@ -700,10 +699,12 @@ img.sticker__art {
 
 .letter__card {
   --page: #fff3dc;
+  --card: min(92vw, 146vh, 1180px);
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  width: min(92vw, 146vh, 1180px);
+  grid-template-rows: minmax(0, 1fr);
+  width: var(--card);
   aspect-ratio: 1.62;
   rotate: -1.2deg;
   perspective: 2200px;
@@ -748,16 +749,18 @@ img.sticker__art {
   filter: drop-shadow(0 5px 0 rgb(8 36 26 / 0.45));
 }
 
-.letter__name {
+/* The names under them, which are as large for the sticker whatever its size. */
+.letter__names {
   position: absolute;
   top: 100%;
-  translate: -50% 2px;
+  left: 0;
+  width: 100%;
+  overflow: visible;
   font-family: var(--hand);
   font-weight: 700;
-  font-size: clamp(1.1rem, 2.1vw, 1.9rem);
-  line-height: 1;
-  color: var(--cream);
-  white-space: nowrap;
+  font-size: 31px;
+  fill: var(--cream);
+  text-anchor: middle;
 }
 
 /* Two strips of paper tape hold the page's corners. */
@@ -787,7 +790,7 @@ img.sticker__art {
   --stripe: 11px;
   display: flex;
   flex-direction: column;
-  padding: 6.2% 7.5% 4.4%;
+  padding: 5% 7% 4%;
   border-left-width: 1.75px;
   border-radius: 0 24px 24px 0;
   background:
@@ -799,51 +802,19 @@ img.sticker__art {
   animation: unfold 0.75s var(--ease-out) 0.1s both;
 }
 
-/* Two stamps, stuck on a little over each other, and the mark struck across them. */
-.letter__post {
-  position: absolute;
-  top: 4%;
-  right: 4.6%;
-  width: 34%;
-  aspect-ratio: 1.75;
-}
-
-.letter__stamp {
-  position: absolute;
-}
-
-.letter__stamp--kitty {
-  --stamp: clamp(58px, 6.2vw, 84px);
-  top: 0;
-  right: 0;
-  rotate: 5deg;
-}
-
-.letter__stamp--snoopy {
-  --stamp: clamp(44px, 4.7vw, 63px);
-  --tint: #9fd3c0;
-  top: 14%;
-  right: 44%;
-  rotate: -7deg;
-}
-
-.letter__stamp--snoopy img {
-  width: 66%;
-}
-
-.letter__post .postmark {
-  position: absolute;
-  left: -9%;
-  bottom: 6%;
-  width: 80%;
-  rotate: -9deg;
+/* Who it is to, and beside that the two stamps, each clear of the other. */
+.letter__top {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--card) * 0.009);
 }
 
 .letter__greeting {
+  flex: 1;
   margin: 0;
   font-family: var(--hand);
   font-weight: 700;
-  font-size: clamp(1.45rem, min(2.5vw, 4.2vh), 2.15rem);
+  font-size: calc(var(--card) * 0.0292);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -859,19 +830,39 @@ img.sticker__art {
   color: #bd6a0c;
 }
 
+.letter__stamp {
+  flex: none;
+}
+
+.letter__stamp--snoopy {
+  --stamp: calc(var(--card) * 0.053);
+  --tint: #9fd3c0;
+  rotate: -4deg;
+}
+
+.letter__stamp--snoopy img {
+  width: 66%;
+}
+
+.letter__stamp--kitty {
+  --stamp: calc(var(--card) * 0.066);
+  rotate: 4deg;
+}
+
 /* What is written. */
 .letter__body {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
-  margin: 10% -10px 0;
+  margin: 0.6em -10px 0;
   padding: 0 10px 18px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   /* Where it is longer than the page, it fades out at the foot, and can be scrolled. */
   -webkit-mask: linear-gradient(#000 calc(100% - 20px), transparent);
   mask: linear-gradient(#000 calc(100% - 20px), transparent);
   font-family: var(--hand);
   font-weight: 600;
-  font-size: clamp(1.2rem, min(1.8vw, 3.2vh), 1.66rem);
+  font-size: max(1.15rem, calc(var(--card) * 0.0219));
   line-height: 1.18;
   overflow-wrap: break-word;
   scrollbar-width: thin;
@@ -918,27 +909,36 @@ img.sticker__art {
   color: #bd6a0c;
 }
 
-/* The name at the foot, with Snoopy beside it giving his heart. */
-.letter__from {
+/* The foot: the post office's mark, and the name with Snoopy beside it giving his heart. */
+.letter__foot {
   display: flex;
   align-items: flex-end;
-  justify-content: flex-end;
-  gap: 10px;
-  margin: 0;
+  gap: calc(var(--card) * 0.009);
+  margin-top: auto;
 }
 
-.letter__from span {
+.letter__foot .postmark {
+  flex: none;
+  width: calc(var(--card) * 0.074);
+  margin-right: auto;
+  color: rgb(74 23 20 / 0.6);
+  rotate: -11deg;
+}
+
+.letter__from {
+  margin: 0;
   padding-bottom: 0.28em;
   font-family: var(--display);
   font-weight: 700;
-  font-size: clamp(1.7rem, 2.9vw, 2.5rem);
+  font-size: max(1.5rem, calc(var(--card) * 0.034));
   line-height: 1;
   color: var(--red);
   rotate: -4deg;
 }
 
-.letter__from img {
-  width: clamp(70px, min(6.8vw, 11.4vh), 98px);
+.letter__foot img {
+  flex: none;
+  width: calc(var(--card) * 0.083);
   user-select: none;
 }
 
@@ -986,20 +986,43 @@ img.sticker__art {
   }
 }
 
-/* On an upright screen the two pages stack. */
+/* On a phone held sideways the card is as wide as the screen, and most of it is for the words. */
+@media (min-aspect-ratio: 5/4) and (max-height: 520px) {
+  .letter__card {
+    --card: min(92vw, 200vh);
+    grid-template-columns: 2fr 3fr;
+    aspect-ratio: auto;
+    height: 92vh;
+    height: 92dvh;
+  }
+
+  .letter__foot img {
+    width: calc(var(--card) * 0.066);
+  }
+
+  .letter__close {
+    top: -6px;
+    right: -27px;
+  }
+}
+
+/* On an upright screen the two pages stack. The words need the room more than the picture does, so
+   where they do not both fit it is the picture that gets smaller first. */
 @media (max-aspect-ratio: 5/4) {
   .letter__card {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    width: min(92vw, 520px);
-    height: min(93vh, 860px);
-    height: min(93dvh, 860px);
+    --card: min(92vw, 66vh, 760px);
+    display: flex;
+    flex-direction: column;
+    max-height: 93vh;
+    max-height: 93dvh;
     aspect-ratio: auto;
     rotate: 0deg;
   }
 
   .letter__page--picture {
-    padding: 20px 16px 30px;
+    flex: 0 1000 calc(var(--card) * 0.58);
+    min-height: 124px;
+    padding: 20px 16px calc(var(--card) * 0.085);
     border-right-width: 3.5px;
     border-bottom-width: 1.75px;
     border-radius: 22px 22px 0 0;
@@ -1007,9 +1030,17 @@ img.sticker__art {
     background-size: 30px 30px;
   }
 
+  .letter__sticker {
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: 476 / 390;
+  }
+
   .letter__page--words {
     --stripe: 9px;
-    padding: 22px 24px 18px;
+    flex: 0 1 auto;
+    padding: calc(var(--card) * 0.05) calc(var(--card) * 0.065) calc(var(--card) * 0.05);
     border-left-width: 3.5px;
     border-top-width: 1.75px;
     border-radius: 0 0 22px 22px;
@@ -1020,41 +1051,53 @@ img.sticker__art {
     animation-name: unfold-down;
   }
 
-  /* The words need the room more than the picture does. */
-  .letter__sticker {
-    width: 70%;
+  .letter__top {
+    gap: calc(var(--card) * 0.02);
   }
 
-  .letter__post {
-    top: 16px;
-    right: 20px;
-    width: 116px;
-  }
-
-  .letter__stamp--kitty {
-    --stamp: 52px;
+  .letter__greeting {
+    font-size: calc(var(--card) * 0.062);
   }
 
   .letter__stamp--snoopy {
-    --stamp: 40px;
+    --stamp: calc(var(--card) * 0.105);
   }
 
-  .letter__post .postmark {
-    left: 6%;
-    width: 74%;
+  .letter__stamp--kitty {
+    --stamp: calc(var(--card) * 0.13);
   }
 
   .letter__body {
-    margin-top: 28px;
+    margin-top: 0.7em;
+    font-size: clamp(1.2rem, calc(var(--card) * 0.034), 1.6rem);
   }
 
-  .letter__from img {
-    width: 60px;
+  .letter__foot .postmark {
+    width: calc(var(--card) * 0.155);
+  }
+
+  .letter__from {
+    font-size: calc(var(--card) * 0.082);
+  }
+
+  .letter__foot img {
+    width: calc(var(--card) * 0.165);
   }
 
   .letter__close {
     top: -14px;
     right: -8px;
+  }
+}
+
+/* On a short one there is no room for the names under the friends. */
+@media (max-aspect-ratio: 5/4) and (max-height: 760px) {
+  .letter__page--picture {
+    padding-block: 12px 9px;
+  }
+
+  .letter__names {
+    display: none;
   }
 }
 

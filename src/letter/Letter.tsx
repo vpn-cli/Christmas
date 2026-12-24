@@ -7,8 +7,9 @@ import { Trio } from "./Toon";
 
 // Getting ready, a jump, getting ready, the other jump: one drawing to each beat of the tune.
 const ORDER = [0, 1, 0, 2];
-// Where each of the three is across the sticker, as a share of its width.
-const UNDER = [23.9, 50, 76.1];
+// Where each of the three is across the sticker, which is this wide.
+const UNDER = [114, 238, 362];
+const WIDE = 476;
 
 // Which drawing of the sticker to show. It keeps time with the tune, or with the clock while the
 // tune is off, and holds the jump when movement is turned down.
@@ -95,23 +96,24 @@ export function Letter({
           <span className="letter__tape letter__tape--right" />
           <div className="letter__sticker">
             <Trio looks={[people[0].look, people[1].look, people[2].look]} frame={drawing} />
-            {people.map((person, index) => (
-              <span key={person.id} className="letter__name" style={{ left: `${UNDER[index]}%` }}>
-                {person.name}
-              </span>
-            ))}
+            <svg className="letter__names" viewBox={`0 0 ${WIDE} 44`}>
+              {people.map((person, index) => (
+                <text key={person.id} x={UNDER[index]} y="31">
+                  {person.name}
+                </text>
+              ))}
+            </svg>
           </div>
         </section>
 
         <section className="letter__page letter__page--words">
-          <div className="letter__post" aria-hidden="true">
-            <Stamp image="hello-kitty.png" price="25" className="letter__stamp letter__stamp--kitty" />
+          <header className="letter__top">
+            <p className="letter__greeting">
+              {LETTER.greeting} <b>{people[0].name}</b> &amp; <b>{people[2].name}</b>,
+            </p>
             <Stamp image="snoopy-v1/r1c2.png" price="12" className="letter__stamp letter__stamp--snoopy" />
-            <Postmark id="letter-postmark" />
-          </div>
-          <p className="letter__greeting">
-            {LETTER.greeting} <b>{people[0].name}</b> &amp; <b>{people[2].name}</b>,
-          </p>
+            <Stamp image="hello-kitty.png" price="25" className="letter__stamp letter__stamp--kitty" />
+          </header>
           <div className="letter__body" tabIndex={0} role="group" aria-label="The letter">
             {LETTER.body.split("\n").map((paragraph, index) => (
               <p key={index}>
@@ -119,10 +121,11 @@ export function Letter({
               </p>
             ))}
           </div>
-          <p className="letter__from">
-            <span>{LETTER.from}</span>
+          <footer className="letter__foot">
+            <Postmark id="letter-postmark" />
+            <p className="letter__from">{LETTER.from}</p>
             <img src={`${STICKERS}snoopy-v1/r3c3.png`} alt="Snoopy holding a big red heart" draggable={false} />
-          </p>
+          </footer>
         </section>
 
         <button ref={close} type="button" className="letter__close" aria-label="Close the letter" onClick={onClose}>

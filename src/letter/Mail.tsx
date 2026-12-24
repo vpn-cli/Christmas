@@ -15,15 +15,13 @@ export function Stamp({ image, price, className = "" }: { image: string; price: 
   );
 }
 
-// The mark the post office strikes across the stamps: a ring with words round it, the day in its
-// middle, and wavy lines running off it.
+// The post office's mark: a ring with words round it, and the day in its middle.
 export function Postmark({ id }: { id: string }) {
   return (
-    <svg className="postmark" viewBox="0 0 150 84" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    <svg className="postmark" viewBox="2 2 80 80" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4">
       <path id={id} d="M42 70.5a28.5 28.5 0 1 1 .1 0" stroke="none" />
       <circle cx="42" cy="42" r="38" />
       <circle cx="42" cy="42" r="22" />
-      <path d="M84 24q8-7 16 0t16 0 16 0 16 0M86 36q8-7 16 0t16 0 16 0 14 0M86 48q8-7 16 0t16 0 16 0 14 0M84 60q8-7 16 0t16 0 16 0 16 0" />
       <g fill="currentColor" stroke="none" fontFamily="var(--display)" fontWeight="700" textAnchor="middle">
         <text fontSize="10.5" letterSpacing="0.6">
           <textPath href={`#${id}`} startOffset="50%">
