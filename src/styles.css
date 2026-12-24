@@ -454,3 +454,33 @@ img.sticker__art {
 .is-open .hint {
   opacity: 1;
 }
+
+.sound {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  opacity: 0;
+  transition:
+    opacity 0.4s ease-out 1s,
+    translate 0.15s var(--ease-out),
+    box-shadow 0.15s var(--ease-out);
+}
+
+.is-open .sound {
+  opacity: 1;
+}
+
+.sound:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--ink);
+}
