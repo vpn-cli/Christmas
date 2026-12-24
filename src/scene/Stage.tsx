@@ -7,10 +7,11 @@ import { FOREARM, Figure, SHOULDER, SIZE, UPPER_ARM } from "../figure/Figure";
 import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Run } from "../figure/kit";
 import { STRONG, buildHair, buildKit, type Hair, type Kit } from "../figure/model";
 import type { Look } from "../figure/people";
+import { INITIAL_REACH, Initial, type Letter } from "./initials";
 import { APART, Planet, RADIUS } from "./planet";
 import { Snowfall } from "./props";
 
-export type Guest = { id: string; name: string; look: Look };
+export type Guest = { id: string; name: string; initial: { letter: Letter; color: string }; look: Look };
 
 // The name tags on the page, by whose they are.
 export type Tags = { current: Map<string, HTMLElement> };
@@ -18,8 +19,9 @@ export type Tags = { current: Map<string, HTMLElement> };
 const FOV = 28;
 // How far the camera looks down.
 const PITCH = 0.13;
-// The top of the tallest thing in the scene: the hat of the one in the middle.
-const CEILING = 3.95;
+// How high each friend reaches, hat and all, and how far over that their initial floats.
+const topOf = (look: Look) => (look.hat ? 3.72 : look.muffs?.ears ? 3.4 : look.strawHat ? 3.34 : 3.05);
+const OVER = 0.12;
 // How far round the planet from its top the two outer friends stand, in radians. They stand
 // upright to the ground there, so they lean a little apart, as people on a small planet would.
 const FAN = APART / RADIUS;
@@ -30,16 +32,18 @@ const PACE = ((2 * LEG * SIZE * Math.sin(STRIDE)) / BEAT) * 0.8;
 
 // How the card is laid out for a screen of this shape: how far right of the middle the scene sits
 // (as a share of the width), how high the friends' feet and the top of the scene come (as shares of
-// the height, from the bottom), and how far to each side the friends may reach.
+// the height, from the bottom), how far to each side the friends may reach, and how large the
+// initials over their heads are.
 export function layoutFor(aspect: number) {
   // On a wide screen the greeting takes the left, and the scene the rest.
-  if (aspect >= 1.25) return { shift: 0.13, feet: 0.385, top: 0.875, reach: 0.5 };
-  if (aspect >= 0.8) return { shift: 0, feet: 0.34, top: 0.66, reach: 0.96 };
-  return { shift: 0, feet: 0.3, top: 0.615, reach: 0.96 };
+  if (aspect >= 1.25) return { shift: 0.13, feet: 0.38, top: 0.925, reach: 0.5, marks: 1 };
+  if (aspect >= 0.8) return { shift: 0, feet: 0.33, top: 0.665, reach: 0.96, marks: 0.9 };
+  // A phone has the envelope just over their heads, so the initials are small there.
+  return { shift: 0, feet: 0.285, top: 0.582, reach: 0.96, marks: 0.7 };
 }
 
 // Sets the camera so the friends fill their part of the card, whatever the screen's shape.
-function Frame() {
+function Frame({ tallest }: { tallest: number }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
 
@@ -48,8 +52,10 @@ function Frame() {
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const cos = Math.cos(PITCH);
     const sin = Math.sin(PITCH);
-    const { shift, feet, top, reach } = layoutFor(aspect);
+    const { shift, feet, top, reach, marks } = layoutFor(aspect);
     const halfWidth = APART + 1.55;
+    // The top of the tallest thing in the scene: the initial over the tallest friend.
+    const ceiling = tallest + (OVER + INITIAL_REACH * 2) * marks;
 
     // Where a point lands on the screen: across (-1 to 1) and up (0 to 1).
     const seen = (x: number, y: number, z: number, height: number, distance: number) => {
@@ -71,7 +77,7 @@ function Frame() {
     };
     const fits = (distance: number) => {
       const height = heightFor(distance);
-      return seen(0, CEILING, 0, height, distance).up <= top && seen(halfWidth, 2.4, 0, height, distance).across <= reach;
+      return seen(0, ceiling, 0, height, distance).up <= top && seen(halfWidth, 2.4, 0, height, distance).across <= reach;
     };
     let near = 6;
     let far = 90;
@@ -86,7 +92,7 @@ function Frame() {
     if (shift) camera.setViewOffset(size.width, size.height, -shift * size.width, 0, size.width, size.height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-  }, [camera, size]);
+  }, [camera, size, tallest]);
 
   return null;
 }
@@ -238,6 +244,7 @@ function Scene({
   const still = useContext(StillContext);
   const beat = useContext(BeatContext);
   const [kit, setKit] = useState<Kit | null>(null);
+  const marks = useThree((state) => layoutFor(state.size.width / state.size.height).marks);
 
   // The shapes take a moment to work out, so the card is drawn first.
   useEffect(() => {
@@ -332,6 +339,16 @@ function Scene({
                   poked={pokes[guest.id] ?? 0}
                 />
               )}
+              {/* Their initial, over whatever they wear on their head */}
+              <group position={[0, topOf(guest.look) + (OVER + INITIAL_REACH) * marks, 0]} scale={marks}>
+                <Initial
+                  letter={guest.initial.letter}
+                  color={guest.initial.color}
+                  shown={shown}
+                  delay={1.3 + index * 0.18}
+                  phase={index * 1.9}
+                />
+              </group>
               <Target onPoke={() => onPoke(guest.id)} />
               <Anchor tag={() => tags.current.get(guest.id)} at={[0, -0.5, 1.1]} />
             </group>
@@ -397,7 +414,7 @@ export default function Stage({
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
     >
       <Paint quiet={quiet} />
-      <Frame />
+      <Frame tallest={Math.max(...guests.map((guest) => topOf(guest.look)))} />
       <Studio />
       <ambientLight intensity={0.5} />
       <directionalLight
