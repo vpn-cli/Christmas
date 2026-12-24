@@ -37,13 +37,18 @@ export const FRIENDS: [Person, Person] = [
   },
 ];
 
-// The letter inside the card. It can be written on the card itself, which keeps what is written in
-// this browser; text put here is what the letter starts with.
+// The letter inside the card. Each line of the body is a paragraph. The marks are words in it that
+// are picked out: under a marker, said louder, or with each letter in its friend's colour.
 export const LETTER = {
-  greeting: `Dear ${FRIENDS[0].name} & ${FRIENDS[1].name},`,
+  greeting: "Dear",
   body: `Both may not be my source of protein. But serotonin? Absolutely.
 Innate urge to get jacked enough to protect both and carry the whole world on my shoulders for them. Anon, ofc. Till that fair day, carrying each on each side and giving a tour? Parfait.
 Them waddling around with me around the globe like it was already conquered. Precisely, that's what AVA is for. AVA v/s the world.
 Merry Christmas to my jalapeños. The world can keep its sweets. I'd still pick them. Got a sour tongue for sweets anyways, which they might know already!`,
+  marks: [
+    { words: "serotonin? Absolutely.", as: "marker" },
+    { words: "AVA", as: "letters" },
+    { words: "Merry Christmas to my jalapeños.", as: "loud" },
+  ] as { words: string; as: "marker" | "loud" | "letters" }[],
   from: HOST.name,
 };

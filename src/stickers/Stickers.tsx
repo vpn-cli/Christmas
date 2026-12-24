@@ -16,8 +16,8 @@ type Spot = { x: number; y: number; size: number; tilt: number } & (
 const UPRIGHT: Spot[] = [
   { art: "star", x: 12, y: 9, size: 15, tilt: -14 },
   { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 86, y: 13.5, size: 19, tilt: 10 },
-  { art: "holly", x: 8, y: 33, size: 13, tilt: -20 },
-  { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 90, y: 36, size: 19, tilt: 12 },
+  { art: "holly", x: 30, y: 44.5, size: 11, tilt: -20 },
+  { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 70, y: 44.5, size: 15, tilt: 10 },
   { cat: "drums", label: "Bongo Cat on the bongos", x: 18.5, y: 86.5, size: 31, tilt: -3 },
   { cat: "tune", label: "Bongo Cat on the marimba", x: 51, y: 88, size: 33.9, tilt: 2 },
   { cat: "shaker", label: "Bongo Cat on the tambourine", x: 82.5, y: 86.5, size: 26.9, tilt: -2 },
@@ -32,9 +32,9 @@ const WIDE: Spot[] = [
   { file: "hello-kitty/hello-kitty-peeking.webp", label: "Hello Kitty peeking", x: 35.5, y: 18.5, size: 5.2, tilt: 6 },
   { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 43, y: 15, size: 5, tilt: -8 },
 
-  { file: "snoopy-v2/hug-bow.webp", label: "Snoopy hugging Woodstock", x: 27.5, y: 57, size: 5, tilt: -10 },
-  { art: "bauble", x: 30.8, y: 68, size: 3.1, tilt: 10 },
-  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 34.6, y: 57.5, size: 5, tilt: 6 },
+  { file: "snoopy-v2/hug-bow.webp", label: "Snoopy hugging Woodstock", x: 28.8, y: 24.5, size: 4.6, tilt: -10 },
+  { art: "bauble", x: 40.8, y: 48.5, size: 3.1, tilt: 10 },
+  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 87, y: 50, size: 5, tilt: 6 },
   { file: "snoopy-winter/snowman.webp", label: "Snoopy snowman", x: 41.5, y: 63, size: 5, tilt: -8 },
 
   // The band plays along the bottom, under the greeting.
@@ -61,7 +61,7 @@ function Sticker({ spot, order, still, quiet }: { spot: Spot; order: number; sti
     <button
       ref={button}
       type="button"
-      className="sticker"
+      className={"cat" in spot ? "sticker sticker--cat" : "sticker"}
       aria-label={`${label} sticker`}
       style={
         {

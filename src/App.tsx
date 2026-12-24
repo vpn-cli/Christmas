@@ -1,7 +1,8 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { allowSound, beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
+import { Envelope, STICKERS } from "./letter/Mail";
 import { Stickers } from "./stickers/Stickers";
 
 // The scene is the heavy part, so the cover is shown first and the scene loads behind it.
@@ -74,27 +75,23 @@ function Word({ text }: { text: string }) {
   );
 }
 
-// The envelope the letter comes in: airmail edging, and a heart to seal it.
-function Envelope() {
-  return (
-    <svg className="envelope__art" viewBox="0 0 120 88" aria-hidden="true">
-      <rect x="4" y="6" width="112" height="76" rx="9" fill="#fff7e6" stroke="#4a1714" strokeWidth="3.4" />
-      <g fill="none" strokeWidth="4" strokeDasharray="9 9">
-        <rect x="10.5" y="12.5" width="99" height="63" rx="5" stroke="#c63a32" />
-        <rect x="10.5" y="12.5" width="99" height="63" rx="5" stroke="#23684a" strokeDashoffset="9" />
-      </g>
-      <path d="M6 9.5 60 51 114 9.5Z" fill="#fdebc8" stroke="#4a1714" strokeWidth="3.4" strokeLinejoin="round" />
-      <path
-        transform="translate(60 51) scale(1.9)"
-        d="M0 7C-9-1.5-6.5-9-2-9-0.8-9 0-7.8 0-6.4 0-7.8 0.8-9 2-9 6.5-9 9-1.5 0 7Z"
-        fill="#c63a32"
-        stroke="#4a1714"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+// Where the scene cannot be drawn, the card does without it.
+class Without extends Component<{ onFail: () => void; children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
+
+// The longest the cover waits for the scene, in milliseconds. After that the card opens without it,
+// and the scene joins in when it can.
+const PATIENCE = 20000;
 
 function SoundIcon({ on }: { on: boolean }) {
   return (
@@ -108,6 +105,11 @@ function SoundIcon({ on }: { on: boolean }) {
 export default function App() {
   const still = useReducedMotion();
   const [opened, setOpened] = useState(false);
+  // The scene is made ready behind the cover: how far along that is, and whether it is done. A tap
+  // before then is kept, and opens the card as soon as it can.
+  const [progress, setProgress] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [sound, setSound] = useState(false);
   const [pokes, setPokes] = useState<Record<string, number>>({});
   const [note, setNote] = useState<{ name: string; text: string } | null>(null);
@@ -120,12 +122,28 @@ export default function App() {
   const people = useMemo(() => [FRIENDS[0], HOST, FRIENDS[1]], []);
   const names = `${FRIENDS[0].name} & ${FRIENDS[1].name}`;
 
-  useEffect(() => void loadMusic(), []);
+  const handleProgress = useCallback((share: number) => setProgress((before) => Math.max(before, share)), []);
+  const handleReady = useCallback(() => setReady(true), []);
+  useEffect(() => {
+    const timer = window.setTimeout(handleReady, PATIENCE);
+    return () => window.clearTimeout(timer);
+  }, [handleReady]);
 
-  const open = () => {
+  // The song comes after the scene, so the two do not hold each other up, or at once if it is asked for.
+  useEffect(() => {
+    if (progress >= 0.55 || ready || asked) void loadMusic();
+  }, [progress, ready, asked]);
+
+  useEffect(() => {
+    if (!asked || !ready || opened) return;
     setOpened(true);
     startMusic();
     setSound(true);
+  }, [asked, ready, opened]);
+
+  const ask = () => {
+    allowSound();
+    setAsked(true);
   };
 
   const toggleSound = () => {
@@ -179,102 +197,113 @@ export default function App() {
     <main className={opened ? "card is-open" : "card"}>
       {/* The front of the card is out of reach while the letter is open over it. */}
       <div className="card__front" inert={letter}>
-      <div className="stage">
-        <Suspense fallback={null}>
-          <Stage
-            guests={people}
-            shown={opened}
-            still={still}
-            quiet={quiet}
-            beat={beatNow}
-            beatLength={beatLength}
-            pokes={pokes}
-            onPoke={poke}
-            tags={tags}
-          />
-        </Suspense>
-      </div>
+        <div className="stage">
+          <Without onFail={handleReady}>
+            <Suspense fallback={null}>
+              <Stage
+                guests={people}
+                shown={opened}
+                still={still}
+                quiet={quiet}
+                beat={beatNow}
+                beatLength={beatLength}
+                pokes={pokes}
+                onPoke={poke}
+                tags={tags}
+                onProgress={handleProgress}
+                onReady={handleReady}
+              />
+            </Suspense>
+          </Without>
+        </div>
 
-      <div className="nametags">
-        {people.map((person) => (
-          <button
-            key={person.id}
-            type="button"
-            className="nametag"
-            ref={(node) => {
-              if (node) tags.current.set(person.id, node);
-              else tags.current.delete(person.id);
-            }}
-            onClick={() => poke(person.id)}
-          >
-            {person.name}
+        <div className="nametags">
+          {people.map((person) => (
+            <button
+              key={person.id}
+              type="button"
+              className="nametag"
+              ref={(node) => {
+                if (node) tags.current.set(person.id, node);
+                else tags.current.delete(person.id);
+              }}
+              onClick={() => poke(person.id)}
+            >
+              {person.name}
+            </button>
+          ))}
+        </div>
+
+        <Garland />
+
+        {/* The white edge the greeting's letters are cut out with: their outline, grown and filled. */}
+        <svg className="defs" aria-hidden="true" width="0" height="0">
+          <filter id="word-edge" x="-6%" y="-30%" width="112%" height="160%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="4.2" />
+            <feComponentTransfer result="edge">
+              <feFuncA type="linear" slope="30" intercept="-1.2" />
+            </feComponentTransfer>
+            <feFlood floodColor="#fffaf0" />
+            <feComposite in2="edge" operator="in" result="paper" />
+            <feMerge>
+              <feMergeNode in="paper" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </svg>
+
+        <header className="wish">
+          <h1 aria-label="Merry Christmas">
+            <Word text="Merry" />
+            <Word text="Christmas" />
+          </h1>
+          <Envelope to={names} from={HOST.name} ref={envelope} onOpen={openLetter} />
+        </header>
+
+        <Stickers still={still} quiet={quiet} />
+
+        {note && (
+          <aside className="note" role="status">
+            <p className="note__to">{note.name},</p>
+            <p className="note__text">{note.text}</p>
+          </aside>
+        )}
+
+        <p className="hint">
+          <span>Tap anyone to make us jump</span>
+        </p>
+
+        <button
+          type="button"
+          className="sound"
+          aria-pressed={sound}
+          aria-label={sound ? "Turn the music off" : "Turn the music on"}
+          onClick={toggleSound}
+        >
+          <SoundIcon on={sound} />
+        </button>
+
+        <div
+          className={ready ? "cover is-ready" : "cover"}
+          inert={opened}
+          style={{ "--along": ready ? 1 : progress } as React.CSSProperties}
+        >
+          <div className="cover__half cover__half--left" />
+          <div className="cover__half cover__half--right" />
+          {/* The ribbon is a road, and the card is on its way along it while the scene is made ready. */}
+          <div className="cover__road" aria-hidden="true">
+            <span className="cover__rider">
+              <img src={`${STICKERS}snoopy-v1/r5c2.png`} alt="" draggable={false} />
+            </span>
+          </div>
+          <button type="button" className="cover__tag" onClick={ask} autoFocus>
+            <span className="cover__for">Speed mail for</span>
+            <span className="cover__names">{names}</span>
+            <span className="cover__open" role="status">
+              {ready ? "Tap to open" : asked ? "Opening in a moment" : "On its way"}
+            </span>
           </button>
-        ))}
-      </div>
-
-      <Garland />
-
-      {/* The white edge the greeting's letters are cut out with: their outline, grown and filled. */}
-      <svg className="defs" aria-hidden="true" width="0" height="0">
-        <filter id="word-edge" x="-6%" y="-30%" width="112%" height="160%" colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="4.2" />
-          <feComponentTransfer result="edge">
-            <feFuncA type="linear" slope="30" intercept="-1.2" />
-          </feComponentTransfer>
-          <feFlood floodColor="#fffaf0" />
-          <feComposite in2="edge" operator="in" result="paper" />
-          <feMerge>
-            <feMergeNode in="paper" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </svg>
-
-      <header className="wish">
-        <h1 aria-label="Merry Christmas">
-          <Word text="Merry" />
-          <Word text="Christmas" />
-        </h1>
-        <p className="wish__names">{names}</p>
-        <p className="wish__from">from {HOST.name}</p>
-        <button type="button" className="envelope" ref={envelope} onClick={openLetter}>
-          <Envelope />
-          <span className="envelope__label">Open your letter</span>
-        </button>
-      </header>
-
-      <Stickers still={still} quiet={quiet} />
-
-      {note && (
-        <aside className="note" role="status">
-          <p className="note__to">{note.name},</p>
-          <p className="note__text">{note.text}</p>
-        </aside>
-      )}
-
-      <p className="hint">
-        <span>Tap anyone to make us jump</span>
-      </p>
-
-      <button
-        type="button"
-        className="sound"
-        aria-pressed={sound}
-        aria-label={sound ? "Turn the music off" : "Turn the music on"}
-        onClick={toggleSound}
-      >
-        <SoundIcon on={sound} />
-      </button>
-
-      <div className="cover" inert={opened}>
-        <div className="cover__half cover__half--left" />
-        <div className="cover__half cover__half--right" />
-        <button type="button" className="cover__tag" onClick={open} autoFocus>
-          <span className="cover__for">A card for</span>
-          <span className="cover__names">{names}</span>
-          <span className="cover__open">Tap to open</span>
-        </button>
-      </div>
+        </div>
       </div>
 
       {letter && <Letter people={people} still={still} onClose={closeLetter} />}

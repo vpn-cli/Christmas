@@ -49,10 +49,15 @@ function play(song: AudioBuffer) {
   playing = { source, gain, origin: at - reached };
 }
 
-// Browsers only allow sound in answer to a tap or a key, so this is called from one.
+// Browsers only allow sound in answer to a tap or a key. This is called from one when the music is to
+// start a little later.
+export function allowSound() {
+  void box.audio()?.resume();
+}
+
 export function startMusic() {
   wanted = true;
-  void box.audio()?.resume();
+  allowSound();
   void loadMusic().then((song) => {
     // It may have been turned off again while the song was on its way.
     if (!wanted) return;
