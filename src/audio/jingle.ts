@@ -178,3 +178,28 @@ function arrange() {
   sounds.sort((a, b) => a.beat - b.beat);
   return { sounds, beats: bar * BAR };
 }
+
+let tune: ReturnType<typeof arrange> | null = null;
+let timer: number | undefined;
+// When the tune's first beat fell, on the audio clock, and what is queued next.
+let origin = 0;
+let next = 0;
+let round = 0;
+let playing = false;
+
+function queue() {
+  if (!context || !tune) return;
+  // Queue a little ahead of the clock, so the timing stays steady while the page is busy.
+  const until = context.currentTime + 0.3;
+  for (;;) {
+    const sound = tune.sounds[next];
+    const at = origin + (round * tune.beats + sound.beat) * BEAT;
+    if (at > until) break;
+    if (at >= context.currentTime - 0.05) sound.play(Math.max(at, context.currentTime));
+    next++;
+    if (next >= tune.sounds.length) {
+      next = 0;
+      round++;
+    }
+  }
+}
