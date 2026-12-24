@@ -779,3 +779,26 @@ textarea.letter__body::placeholder {
   color: var(--red);
   rotate: -3deg;
 }
+
+.letter__close {
+  position: absolute;
+  top: -18px;
+  right: -18px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  transition:
+    translate 0.15s var(--ease-out),
+    box-shadow 0.15s var(--ease-out);
+}
+
+.letter__close:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--ink);
+}
