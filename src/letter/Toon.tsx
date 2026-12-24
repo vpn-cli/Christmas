@@ -548,3 +548,30 @@ function Hat({ cap, fur }: { cap: string; fur: string }) {
     </>
   );
 }
+
+function Eye({ x, face, lashes }: { x: number; face: Face; lashes: boolean }) {
+  const out = Math.sign(x);
+  if (face === "joy") {
+    return (
+      <>
+        <path d={`M${x - 8} 9Q${x} -1 ${x + 8} 9`} fill="none" stroke={INK} strokeWidth={3.6} strokeLinecap="round" />
+        {lashes && <path d={`M${x + out * 8} 8l${out * 4.6} 1.2`} stroke={INK} strokeWidth={2.6} strokeLinecap="round" />}
+      </>
+    );
+  }
+  return (
+    <>
+      <ellipse cx={x} cy={6} rx={6.6} ry={8.8} fill="#2a1512" />
+      <circle cx={x - 2.2} cy={2.6} r={2.5} fill="#fff" />
+      <circle cx={x + 2.6} cy={10.2} r={1.2} fill="#fff" />
+      {lashes && (
+        <path
+          d={`M${x + out * 5.4} ${-0.6}l${out * 5} -3.6M${x + out * 6.8} 3.8l${out * 5.4} -1.4`}
+          stroke={INK}
+          strokeWidth={2.6}
+          strokeLinecap="round"
+        />
+      )}
+    </>
+  );
+}
