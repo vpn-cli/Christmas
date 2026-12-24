@@ -220,3 +220,36 @@ export function Snowman({ position, turn = 0 }: { position: [number, number, num
     </group>
   );
 }
+
+const FLAKES = 420;
+// The box the snow falls through.
+const SNOW_WIDTH = 22;
+const SNOW_HEIGHT = 13;
+const SNOW_DEPTH = 13;
+
+const SNOW_VERTEX = /* glsl */ `
+  uniform float uTime;
+  uniform float uScale;
+  attribute vec4 aSeed;
+  varying float vAlpha;
+  void main() {
+    vec3 p = position;
+    p.y = mod(position.y - uTime * (0.45 + aSeed.x * 0.55), ${SNOW_HEIGHT.toFixed(1)});
+    p.x += sin(uTime * (0.35 + aSeed.w * 0.5) + aSeed.y) * 0.4;
+    p.z += cos(uTime * 0.3 + aSeed.y) * 0.25;
+    vec4 seen = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * seen;
+    gl_PointSize = uScale * (0.055 + aSeed.z * 0.085) / -seen.z;
+    // Flakes melt away just above the ground.
+    vAlpha = smoothstep(0.0, 0.9, p.y) * (0.65 + aSeed.z * 0.35);
+  }
+`;
+const SNOW_FRAGMENT = /* glsl */ `
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    float alpha = smoothstep(0.5, 0.3, d) * vAlpha;
+    if (alpha < 0.01) discard;
+    gl_FragColor = vec4(1.0, 0.99, 0.97, alpha);
+  }
+`;
