@@ -146,3 +146,24 @@ function build() {
     bronze: merged(bronze),
   };
 }
+
+// Words on a strip, as a picture to lay on the building. With no paper, only the letters show.
+function lettering(text: string, ink: string, paper: string | null, style: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  if (paper) {
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, 1024, 64);
+  }
+  ctx.fillStyle = ink;
+  ctx.font = `${style} 46px "Nunito Variable", system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 512, 35, 984);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
