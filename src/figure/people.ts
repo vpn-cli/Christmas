@@ -99,3 +99,25 @@ export const ARNANA: Look = {
   muffs: { fur: "#f9c9cf", band: "#f2a6b0", ears: "#fde6e4" },
   clip: { image: "/stickers/hello-kitty.png", side: 1 },
 };
+
+// NPC, from his photos: a thick mop of loose dark curls parted in the middle, round black glasses,
+// a full moustache, and a short beard that is thickest on the chin.
+export const NPC: Look = {
+  skin: "#efc0a0",
+  skinDeep: "#d9a181",
+  skinSheen: "#ffa587",
+  blush: 0.38,
+  hair: { spec: NPC_HAIR, color: "#2a1d19", deep: "#17100e" },
+  brow: "#1d1513",
+  moustache: true,
+  beard: true,
+  glasses: { color: "#17161a", style: "round" },
+  // A tan suede jacket with a woolly collar, open over his snowflake jumper, with his scarf, dark
+  // jeans and brown boots, and a straw hat with a red ribbon on top of his curls.
+  jumper: { motif: "flake", base: "#2a6f52", band: "#f4ead8", figure: "#c63a32", line: "#f4ead8", trim: "#f4ead8" },
+  jacket: { kind: "suede", color: "#b67c49", metal: "#e7c98a", fleece: "#fbf1e2" },
+  bottoms: { kind: "trousers", color: "#2f3a55" },
+  shoes: { upper: "#8f5a33", sole: "#f1e4cf", laces: "#5f3b20" },
+  scarf: { a: "#cf3a34", b: "#f4ead8", side: 1 },
+  strawHat: { straw: "#efcb72", band: "#cf3a34" },
+};
