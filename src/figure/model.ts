@@ -1173,3 +1173,34 @@ export const VIPIN_CURLS: Curls = {
   top: 0.48,
   wide: 0.178,
 };
+
+// Arnana's hair, from her photos: very long, parted in the middle with no fringe, smooth over the
+// head and breaking into loose waves and curls lower down, where it is at its fullest.
+export const ARNANA_HAIR: Smooth = {
+  style: "smooth",
+  reach: [
+    [0, 1],
+    [0.3, 1.08],
+    [0.55, 1.34],
+    [0.8, 1.52],
+    [1.05, 1.56],
+    [Math.PI, 1.56],
+  ],
+  hang: [
+    [0, 0],
+    [0.5, 0],
+    [0.8, 0.55],
+    [1.05, 1.32],
+    [1.7, 1.45],
+    [2.3, 1.9],
+    [Math.PI, 2],
+  ],
+  top: 0.2,
+  edge: 0.15,
+  part: 0.06,
+  strands: 20,
+  grain: 0.024,
+  wave: { sway: 1.9, rate: 3.6, body: 0.06, ragged: 0.16, curl: 1.3 },
+  ends: -0.14,
+  overEars: true,
+};
