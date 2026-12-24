@@ -8,19 +8,32 @@ type Point = [x: number, y: number, z: number];
 
 // A round limb through some points, as thick at each as it says there.
 export function limb(...joints: [...Point, thick: number][]): Field {
+  // Each stretch of it: where it starts, which way it goes, one over its length squared, and how thick it
+  // is at its start and how much thicker at its end. A field is asked about a great many points, so this
+  // is worked out once.
+  const stretches = new Float64Array((joints.length - 1) * 9);
+  for (let i = 1; i < joints.length; i++) {
+    const [ax, ay, az, from] = joints[i - 1];
+    const [bx, by, bz, to] = joints[i];
+    const [dx, dy, dz] = [bx - ax, by - ay, bz - az];
+    stretches.set([ax, ay, az, dx, dy, dz, 1 / (dx * dx + dy * dy + dz * dz), from, to - from], (i - 1) * 9);
+  }
   return (x, y, z) => {
     let nearest = Infinity;
-    for (let i = 1; i < joints.length; i++) {
-      const [ax, ay, az, from] = joints[i - 1];
-      const [bx, by, bz, to] = joints[i];
-      const dx = bx - ax;
-      const dy = by - ay;
-      const dz = bz - az;
-      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz)));
-      const ex = x - ax - dx * t;
-      const ey = y - ay - dy * t;
-      const ez = z - az - dz * t;
-      nearest = Math.min(nearest, Math.sqrt(ex * ex + ey * ey + ez * ez) - from - (to - from) * t);
+    for (let at = 0; at < stretches.length; at += 9) {
+      const px = x - stretches[at];
+      const py = y - stretches[at + 1];
+      const pz = z - stretches[at + 2];
+      const dx = stretches[at + 3];
+      const dy = stretches[at + 4];
+      const dz = stretches[at + 5];
+      const along = (px * dx + py * dy + pz * dz) * stretches[at + 6];
+      const t = along < 0 ? 0 : along > 1 ? 1 : along;
+      const ex = px - dx * t;
+      const ey = py - dy * t;
+      const ez = pz - dz * t;
+      const far = Math.sqrt(ex * ex + ey * ey + ez * ez) - stretches[at + 7] - stretches[at + 8] * t;
+      if (far < nearest) nearest = far;
     }
     return nearest;
   };
@@ -43,13 +56,14 @@ export function egg([cx, cy, cz]: Point, [rx, ry, rz]: Point): Field {
 // Several shapes as one. The larger `soft` is, the more they run together where they meet.
 export function joined(soft: number, ...fields: Field[]): Field {
   return (x, y, z) => {
-    let sum = Infinity;
-    for (const field of fields) {
-      const next = field(x, y, z);
-      if (sum === Infinity) sum = next;
-      else {
-        const near = Math.max(0, soft - Math.abs(sum - next)) / soft;
-        sum = Math.min(sum, next) - near * near * soft * 0.25;
+    let sum = fields[0](x, y, z);
+    for (let i = 1; i < fields.length; i++) {
+      const next = fields[i](x, y, z);
+      const apart = sum > next ? sum - next : next - sum;
+      if (next < sum) sum = next;
+      if (apart < soft) {
+        const near = (soft - apart) / soft;
+        sum -= near * near * soft * 0.25;
       }
     }
     return sum;
@@ -159,7 +173,9 @@ export function mould(field: Field, near: Field, [min, max]: [min: Point, max: P
     positions[i] = x;
     positions[i + 1] = y;
     positions[i + 2] = z;
-    [a, b, c] = outward(field, x, y, z);
+    // It has not moved far, so which way is out is nearly the same there. Where the skin is sharply
+    // bent, as in a crease, it is looked at again.
+    if (Math.abs(off) > cell * 0.2) [a, b, c] = outward(field, x, y, z);
     normals.push(a, b, c);
     // How closed in it is here: going out from the skin, how soon something else is met.
     let closed = 0;
