@@ -338,6 +338,90 @@ img.sticker__art {
   }
 }
 
+/* The video: a picture stuck to the card under a strip of tape, which plays. YouTube asks that
+   its player is never smaller than 200 by 200 and never covered, so the video is shown only where
+   it has that much room to itself: on a wide screen that is tall enough, under the envelope's
+   label. Elsewhere it is left out, and the music box plays. */
+.card {
+  --clip-high: max(200px, 22.5vh);
+}
+
+.clip {
+  position: absolute;
+  left: 13.1vw;
+  bottom: 12px;
+  z-index: 6;
+  display: none;
+  margin: 0;
+  padding: 8px 7px 0;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fffaf0;
+  box-shadow: 0 6px 0 rgb(74 23 20 / 0.45);
+  rotate: -1.2deg;
+}
+
+.clip__screen {
+  width: calc(var(--clip-high) * 16 / 9);
+  height: var(--clip-high);
+  overflow: hidden;
+  border-radius: 8px;
+  background: #2b0f0d;
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+
+.clip__screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* The tape holds the picture by its top edge, clear of the video itself and of the label above. */
+.clip__tape {
+  position: absolute;
+  top: -18px;
+  left: 76%;
+  width: 104px;
+  height: 24px;
+  margin-left: -52px;
+  rotate: 3deg;
+  background: repeating-linear-gradient(115deg, #f6c453 0 9px, #fde7a6 9px 18px);
+  border: 2px solid var(--ink);
+  opacity: 0.96;
+}
+
+.clip__credit {
+  margin: 0;
+  padding: 2px 2px 3px;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.1rem;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.clip__credit a {
+  color: inherit;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2.5px;
+}
+
+@media (min-aspect-ratio: 5/4) and (min-height: 840px) {
+  .clip {
+    display: block;
+  }
+
+  /* The greeting stands a little higher there, to leave the video its place. */
+  .wish {
+    top: auto;
+    bottom: calc(var(--clip-high) + 34px);
+    translate: none;
+  }
+}
+
 /* Names at the figures' feet. The scene moves each tag to its place. */
 .nametags {
   position: absolute;
