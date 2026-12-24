@@ -210,3 +210,40 @@ function paintFlag(kind: "india" | "japan") {
   texture.anisotropy = 8;
   return texture;
 }
+
+// The cloth of a flag, flying from its left edge with a ripple in it.
+function buildCloth() {
+  const cloth = new THREE.PlaneGeometry(1.5, 1, 14, 1).translate(0.75, 0, 0);
+  const position = cloth.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const along = position.getX(i) / 1.5;
+    position.setZ(i, Math.sin(along * 7.5) * 0.09 * along);
+  }
+  cloth.computeVertexNormals();
+  return cloth;
+}
+
+// A flag flying at a height, from a pole that is drawn if `pole` is its height.
+export function Flag({ kind, size = 0.2, pole }: { kind: "india" | "japan"; size?: number; pole?: number }) {
+  const picture = useMemo(() => paintFlag(kind), [kind]);
+  const cloth = useMemo(buildCloth, []);
+  return (
+    <group>
+      {pole !== undefined && (
+        <>
+          <mesh castShadow position={[0, pole / 2, 0]}>
+            <cylinderGeometry args={[0.014, 0.018, pole, 10]} />
+            <Clay color="#f3ead8" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, pole + 0.012, 0]}>
+            <sphereGeometry args={[0.03, 12, 10]} />
+            <Clay color="#e9b949" roughness={0.35} clearcoat={0.6} />
+          </mesh>
+        </>
+      )}
+      <mesh castShadow geometry={cloth} position={[0.012, (pole ?? 0) - size * 0.56, 0]} scale={size}>
+        <meshStandardMaterial map={picture} roughness={0.8} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
