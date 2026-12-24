@@ -100,3 +100,35 @@ button {
   inset: 0;
   touch-action: manipulation;
 }
+
+/* The string of lights */
+.garland {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.garland svg {
+  flex: none;
+  display: block;
+}
+
+.garland__bulb {
+  animation: twinkle 2.8s steps(1, end) infinite;
+  animation-delay: calc(var(--order) * -0.56s);
+}
+
+@keyframes twinkle {
+  0%,
+  68% {
+    opacity: 1;
+  }
+  70%,
+  96% {
+    opacity: 0.38;
+  }
+}
