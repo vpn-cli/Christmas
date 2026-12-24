@@ -551,3 +551,46 @@ function buildSoftSmile(surface: Surface) {
   geometry.computeVertexNormals();
   return geometry;
 }
+
+function buildLens() {
+  const rim = new THREE.CatmullRomCurve3(
+    LENS.map(([x, y]) => v(x * 0.97, y * 0.97, 0)),
+    true
+  ).getPoints(64);
+  return new THREE.ShapeGeometry(new THREE.Shape(rim.map((p) => new THREE.Vector2(p.x, p.y))));
+}
+
+// For shapes that should read as painted on.
+const FLAT_EDGE = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 48 };
+
+// An open smile: corners at the top, the upper line dipping between them, and a full lower curve.
+function smileShape(width: number, top: number, drop: number, depth: number) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-width, top);
+  shape.quadraticCurveTo(0, top - drop, width, top);
+  shape.bezierCurveTo(width * 0.8, top - depth * 0.9, width * 0.4, top - depth, 0, top - depth);
+  shape.bezierCurveTo(-width * 0.4, top - depth, -width * 0.8, top - depth * 0.9, -width, top);
+  return shape;
+}
+
+function oval(x: number, y: number, width: number, height: number) {
+  const shape = new THREE.Shape();
+  shape.absellipse(x, y, width, height, 0, Math.PI * 2);
+  return shape;
+}
+
+type Surface = (x: number, y: number) => number;
+
+// Cuts a shape's flat faces into small pieces, so that it can bend.
+const fine = new TessellateModifier(0.045, 12);
+
+// Presses a flat shape onto a curved surface, such as the face.
+function pressed(shape: THREE.Shape, surface: Surface, depth: number, lift: number, edge = FLAT_EDGE) {
+  const geometry = fine.modify(new THREE.ExtrudeGeometry(shape, { ...edge, depth }));
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    position.setZ(i, position.getZ(i) + surface(position.getX(i), position.getY(i)) + lift);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
