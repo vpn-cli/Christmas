@@ -27,7 +27,7 @@ The card plays `public/audio/christmas-songs.mp3`, and three bongo cats play alo
 Two Python scripts make what the card needs of them. They use numpy, scipy, Pillow and ffmpeg.
 
 ```sh
-python tools/cats.py <folder with bongo.cat's pictures>       # cuts the cats out, into public/cats
+python tools/cats.py tools/pictures                           # cuts the cats out of bongo.cat's pictures, into public/cats
 python tools/score.py public/audio/christmas-songs.mp3        # writes down who plays when, in src/cats/score.ts
 ```
 
