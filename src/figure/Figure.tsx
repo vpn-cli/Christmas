@@ -28,6 +28,10 @@ export const FOREARM = 0.69 * SIZE;
 // How long a wave lasts, in seconds.
 const WAVE = 2.6;
 
+// A clip in the hair: how wide its picture is, how far clear of the hair it sits, and the most
+// it is lifted for a lock that stands out.
+const CLIP = { wide: 0.92, clear: 0.02, most: 0.3 };
+
 const lerp = THREE.MathUtils.lerp;
 
 export function Figure({
@@ -136,15 +140,36 @@ export function Figure({
     const { side } = look.clip;
     const way = new THREE.Vector3(side * 0.56, 0.4, 0.73).normalize();
     const middle = new THREE.Vector3(0, 0.3, 0);
-    const probe = new THREE.Mesh(hair.locks, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const paint = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const probes = [hair.locks, hair.mass, hair.head].flatMap((shape) => (shape ? [new THREE.Mesh(shape, paint)] : []));
     const ray = new THREE.Raycaster(middle.clone().addScaledVector(way, 4), way.clone().negate());
-    const hit = ray.intersectObject(probe)[0];
-    probe.material.dispose();
-    const at = (hit ? hit.point.clone() : middle.clone().addScaledVector(way, 1)).addScaledVector(way, 0.07);
+    const hit = ray.intersectObjects(probes)[0];
+    const at = hit ? hit.point.clone() : middle.clone().addScaledVector(way, 1);
     const facing = way.clone().add(new THREE.Vector3(0, 0.05, 1.1)).normalize();
     const turn = new THREE.Quaternion()
       .setFromRotationMatrix(new THREE.Matrix4().lookAt(facing, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)))
       .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * -0.22));
+    // The picture is flat and the hair is not, so a lock that stands higher than the one under
+    // its middle would cut across it. The hair is felt for under the whole picture, and the clip
+    // is lifted, the way it faces, clear of the highest of it.
+    const across = new THREE.Vector3(1, 0, 0).applyQuaternion(turn);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(turn);
+    const FROM = 2;
+    let proud = 0;
+    for (let u = -3; u <= 3; u++) {
+      for (let v = -3; v <= 3; v++) {
+        const spot = at
+          .clone()
+          .addScaledVector(across, (u / 3) * CLIP.wide * 0.46)
+          .addScaledVector(up, (v / 3) * CLIP.wide * 0.34)
+          .addScaledVector(facing, FROM);
+        ray.set(spot, facing.clone().negate());
+        const under = ray.intersectObjects(probes)[0];
+        if (under) proud = Math.max(proud, FROM - under.distance);
+      }
+    }
+    paint.dispose();
+    at.addScaledVector(facing, Math.min(proud, CLIP.most) + CLIP.clear);
     return { at, turn };
   }, [look, hair]);
   // Its picture, and how tall that is for its width.
@@ -333,7 +358,7 @@ export function Figure({
 
             {/* The clip in the hair: the picture as it is, cut to its own outline */}
             {pin && clip && (
-              <mesh castShadow position={pin.at} quaternion={pin.turn} scale={[0.92, 0.92 * clip.tall, 1]}>
+              <mesh castShadow position={pin.at} quaternion={pin.turn} scale={[CLIP.wide, CLIP.wide * clip.tall, 1]}>
                 <planeGeometry />
                 <meshStandardMaterial map={clip.map} alphaTest={0.5} roughness={0.4} side={THREE.DoubleSide} />
               </mesh>
