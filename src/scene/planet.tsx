@@ -1,12 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Clay } from "../figure/kit";
 import { INDIA, JAPAN, clearSea, layCountries, outward, placeOf, type Place } from "./atlas";
-import { College, Flag, Fuji } from "./college";
+import { College, Flag, Fuji, Sakura, Torii, useDisplayFace } from "./college";
 import { Gift, Snowman, Tree } from "./props";
 
 // A small Earth in winter: snowy land, cold seas, and Christmas things standing on it. India and
-// Japan are on it as they really are, with the friends' college standing where it stands in India.
+// Japan are on it as they really are, larger than anything else there: the friends' college stands
+// where it stands in India, and Mount Fuji, a shrine gate and a cherry tree in Japan.
 // It turns about the line through its sides, so the ground runs under the friends' feet.
 export const RADIUS = 3.6;
 
@@ -21,33 +22,34 @@ type Feature = Place & {
   turn?: number;
 };
 
-// Everything stands to the sides, so that nothing crosses the friends' path. India has a stretch
-// of the right side to itself, and Japan a stretch of the left.
+// The Christmas things stand to the sides, so that nothing crosses the friends' path, and in the two
+// stretches between the countries: while India or Japan is in sight, only a fir far out on the other
+// side stands with it.
 const FEATURES: Feature[] = [
-  { kind: "tree", round: 28, aside: -46, size: 0.5 },
   { kind: "fir", round: 66, aside: -60, size: 0.9 },
-  { kind: "fir", round: 100, aside: 62, size: 0.9 },
-  { kind: "gifts", round: 104, aside: -45 },
-  { kind: "snowman", round: 120, aside: 45, size: 0.8, turn: -0.5 },
-  { kind: "fir", round: 124, aside: -64, size: 1.1 },
-  { kind: "cane", round: 148, aside: 43 },
-  { kind: "fir", round: 160, aside: -60, size: 1 },
-  { kind: "tree", round: 176, aside: 47, size: 0.48 },
-  { kind: "gifts", round: 208, aside: 44 },
+  { kind: "fir", round: 102, aside: 62, size: 0.9 },
+  { kind: "gifts", round: 108, aside: -45 },
+  { kind: "snowman", round: 122, aside: 45, size: 0.8, turn: -0.5 },
+  { kind: "fir", round: 128, aside: -64, size: 1.1 },
+  { kind: "cane", round: 142, aside: 43 },
+  { kind: "tree", round: 160, aside: 47, size: 0.48 },
+  { kind: "fir", round: 162, aside: -60, size: 1 },
   { kind: "fir", round: 238, aside: 60, size: 1.15 },
-  { kind: "snowman", round: 270, aside: -46, size: 0.72, turn: 0.5 },
-  { kind: "gifts", round: 272, aside: 56 },
+  { kind: "gifts", round: 270, aside: 56 },
+  { kind: "snowman", round: 272, aside: -46, size: 0.72, turn: 0.5 },
   { kind: "cane", round: 298, aside: -43 },
   { kind: "tree", round: 302, aside: 46, size: 0.5 },
-  { kind: "fir", round: 328, aside: 63, size: 0.95 },
+  { kind: "fir", round: 330, aside: 63, size: 0.95 },
   { kind: "fir", round: 338, aside: -62, size: 0.95 },
 ];
 
-// Kharagpur, in the east of India, where the college is; and in Japan, Mount Fuji, and the west of
-// Honshu for the flag.
+// Kharagpur, in the east of India, where the college is. In Japan, all on the side away from the
+// path: Mount Fuji, a shrine gate in Kansai, a cherry tree by the Sea of Japan and a flag on Kyushu.
 const KHARAGPUR = placeOf(INDIA, [87.3, 22.35]);
 const FUJI = placeOf(JAPAN, [138.73, 35.36]);
-const HONSHU = placeOf(JAPAN, [133.3, 34.95]);
+const KANSAI = placeOf(JAPAN, [135.2, 34.7]);
+const NIIGATA = placeOf(JAPAN, [138.4, 37]);
+const KYUSHU = placeOf(JAPAN, [131.1, 32.9]);
 
 // Smooth noise in space: a lattice of random values, blended between its points.
 function lattice(x: number, y: number, z: number) {
@@ -145,8 +147,9 @@ function paintMap() {
   }
   sketch.putImageData(image, 0, 0);
 
-  // The finished map is twice as fine as that, so the coasts of the countries laid on it are sharp.
-  const fine = 2;
+  // The finished map is finer than that, so the countries laid on it are sharp: four times as fine,
+  // or twice on a small screen.
+  const fine = Math.min(window.innerWidth, window.innerHeight) < 560 ? 2 : 4;
   const canvas = document.createElement("canvas");
   canvas.width = width * fine;
   canvas.height = height * fine;
@@ -318,7 +321,10 @@ function Gifts() {
 }
 
 export function Planet() {
-  const map = useMemo(paintMap, []);
+  // The countries' names are written in the card's display face, so the map waits for it.
+  const face = useDisplayFace();
+  const map = useMemo(paintMap, [face]);
+  useEffect(() => () => map.dispose(), [map]);
   const ball = useMemo(buildBall, []);
   const cane = useMemo(buildCane, []);
 
@@ -339,17 +345,30 @@ export function Planet() {
         </Stand>
       ))}
 
-      {/* The college at Kharagpur, turned a little toward the friends as they pass */}
-      <Stand place={KHARAGPUR} sink={0.02}>
-        <group rotation={[0, -0.3, 0]} scale={0.66}>
+      {/* The college at Kharagpur, large, and turned a little toward the friends as they pass */}
+      <Stand place={KHARAGPUR} sink={0.03}>
+        <group rotation={[0, -0.3, 0]} scale={1.05}>
           <College />
         </group>
       </Stand>
-      <Stand place={FUJI} sink={-0.1}>
-        <Fuji />
+
+      <Stand place={FUJI} sink={0.05}>
+        <group scale={1.75}>
+          <Fuji />
+        </group>
       </Stand>
-      <Stand place={HONSHU}>
-        <Flag kind="japan" pole={0.62} size={0.24} />
+      <Stand place={KANSAI}>
+        <group rotation={[0, 0.5, 0]} scale={1.4}>
+          <Torii />
+        </group>
+      </Stand>
+      <Stand place={NIIGATA}>
+        <group scale={1.1}>
+          <Sakura />
+        </group>
+      </Stand>
+      <Stand place={KYUSHU}>
+        <Flag kind="japan" pole={0.95} size={0.34} />
       </Stand>
     </>
   );
