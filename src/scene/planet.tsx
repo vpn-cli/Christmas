@@ -235,3 +235,32 @@ function Stand({ place, sink = 0.04, children }: { place: Place; sink?: number; 
     </group>
   );
 }
+
+// A small fir with snow on its boughs.
+function Fir({ size = 1 }: { size?: number }) {
+  return (
+    <group scale={size}>
+      <mesh castShadow position={[0, 0.14, 0]}>
+        <cylinderGeometry args={[0.07, 0.085, 0.3, 12]} />
+        <Clay color="#7a4a2b" roughness={0.85} clearcoat={0} />
+      </mesh>
+      {[
+        [0.5, 0.46, 0.62],
+        [0.86, 0.36, 0.54],
+        [1.18, 0.25, 0.46],
+      ].map(([y, radius, height]) => (
+        <group key={y} position={[0, y, 0]}>
+          <mesh castShadow>
+            <coneGeometry args={[radius, height, 28]} />
+            <Clay color="#2a7a55" roughness={0.8} clearcoat={0.05} />
+          </mesh>
+          {/* Snow on the tip of each bough */}
+          <mesh position={[0, height * 0.31, 0]}>
+            <coneGeometry args={[radius * 0.42, height * 0.4, 28]} />
+            <meshStandardMaterial color="#fffdf8" roughness={1} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
