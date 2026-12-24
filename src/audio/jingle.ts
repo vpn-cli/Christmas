@@ -12,3 +12,23 @@ function pitch(name: string) {
   const semitone = SEMITONES[name[0]] + (name[1] === "#" ? 1 : 0);
   return 440 * Math.pow(2, (semitone - 9) / 12 + (octave - 4));
 }
+
+// A tune, one bar to a line: notes and their lengths in beats. "-" is a rest.
+type Bar = [note: string, beats: number][];
+
+const REFRAIN_START: Bar[] = [
+  [["E5", 1], ["E5", 1], ["E5", 2]],
+  [["E5", 1], ["E5", 1], ["E5", 2]],
+  [["E5", 1], ["G5", 1], ["C5", 1.5], ["D5", 0.5]],
+  [["E5", 3], ["-", 1]],
+  [["F5", 1], ["F5", 1], ["F5", 1.5], ["F5", 0.5]],
+  [["F5", 1], ["E5", 1], ["E5", 1], ["E5", 0.5], ["E5", 0.5]],
+];
+const REFRAIN: Bar[] = [
+  ...REFRAIN_START,
+  [["E5", 1], ["D5", 1], ["D5", 1], ["E5", 1]],
+  [["D5", 2], ["G5", 2]],
+  ...REFRAIN_START,
+  [["G5", 1], ["G5", 1], ["F5", 1], ["D5", 1]],
+  [["C5", 3], ["-", 1]],
+];
