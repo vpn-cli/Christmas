@@ -440,3 +440,62 @@ function Body({ look }: { look: Look }) {
     </>
   );
 }
+
+function Arms({ look, stance, at, joined }: { look: Look; stance: Stance; at: Point; joined: [boolean, boolean] }) {
+  // Someone well built has broader shoulders, and arms that are fuller in the upper arm.
+  const broad = Boolean(look.strong);
+  const width = broad ? 15.5 : 14;
+  const sleeve = look.jacket?.color ?? look.jumper.base;
+  return (
+    <>
+      {stance.hands.map((hand, index) => {
+        // The picture's point, as measured from this one's hips. A hand that holds another stops
+        // just short of it, so the two lie side by side.
+        const short = joined[index] ? (index ? -5 : 5) : 0;
+        const reach: Point = [hand[0] - at[0] + short, hand[1] - at[1]];
+        const shoulder: Point = [SHOULDERS[index][0] + (broad ? (index ? 3 : -3) : 0), SHOULDERS[index][1]];
+        const middle = mix(shoulder, reach, 0.5);
+        const elbow: Point = [middle[0] + stance.elbows[index][0], middle[1] + stance.elbows[index][1]];
+        const arm = bow(shoulder, elbow, reach);
+        const muscle = part(shoulder, elbow, reach, 0.04, 0.5);
+        return (
+          <g key={index}>
+            {broad ? (
+              // The outlines of the arm and its upper part go down first, so no line crosses the arm.
+              <>
+                <path d={arm} fill="none" stroke={INK} strokeWidth={width + LINE * 2} strokeLinecap="round" />
+                <path d={muscle} fill="none" stroke={INK} strokeWidth={19 + LINE * 2} strokeLinecap="round" />
+                <path d={arm} fill="none" stroke={sleeve} strokeWidth={width} strokeLinecap="round" />
+                <path d={muscle} fill="none" stroke={sleeve} strokeWidth={19} strokeLinecap="round" />
+                <path
+                  d={part(shoulder, elbow, reach, 0.14, 0.4)}
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  opacity={0.16}
+                />
+              </>
+            ) : (
+              <Limb d={arm} width={width} color={sleeve} />
+            )}
+            {look.jacket ? (
+              // A jacket's sleeve ends in a seam at the wrist.
+              <path
+                d={split(shoulder, elbow, reach, 0.8).end}
+                fill="none"
+                stroke={look.jacket.kind === "leather" ? SEAM : INK}
+                strokeWidth={width}
+                strokeDasharray="2.2 400"
+                opacity={look.jacket.kind === "leather" ? 1 : 0.5}
+              />
+            ) : (
+              <path d={split(shoulder, elbow, reach, 0.72).end} fill="none" stroke={look.jumper.trim} strokeWidth={width} />
+            )}
+            <circle cx={n(reach[0])} cy={n(reach[1])} r={9.5} fill={look.skin} {...outline} />
+          </g>
+        );
+      })}
+    </>
+  );
+}
