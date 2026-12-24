@@ -1,0 +1,7 @@
+node_modules
+dist
+.taste-skill
+*.log
+
+# Sticker pictures copied from the Spotify project. They stay on this laptop.
+public/stickers/
