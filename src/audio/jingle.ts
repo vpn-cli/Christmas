@@ -203,3 +203,47 @@ function queue() {
     }
   }
 }
+
+function ready() {
+  if (context) return context;
+  const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Audio) return null;
+  context = new Audio();
+  const limiter = context.createDynamicsCompressor();
+  limiter.threshold.value = -14;
+  limiter.ratio.value = 6;
+  output = context.createGain();
+  output.gain.value = 0;
+  output.connect(limiter).connect(context.destination);
+
+  noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  return context;
+}
+
+// Starts the tune from the top. Browsers only allow this in answer to a tap or a key.
+export function startTune() {
+  const audio = ready();
+  if (!audio || !output || playing) return;
+  void audio.resume();
+  tune ??= arrange();
+  playing = true;
+  origin = audio.currentTime + 0.12;
+  next = 0;
+  round = 0;
+  output.gain.cancelScheduledValues(audio.currentTime);
+  output.gain.setValueAtTime(output.gain.value, audio.currentTime);
+  output.gain.linearRampToValueAtTime(0.9, audio.currentTime + 0.25);
+  queue();
+  timer = window.setInterval(queue, 50);
+}
+
+export function stopTune() {
+  if (!context || !output || !playing) return;
+  playing = false;
+  window.clearInterval(timer);
+  output.gain.cancelScheduledValues(context.currentTime);
+  output.gain.setValueAtTime(output.gain.value, context.currentTime);
+  output.gain.linearRampToValueAtTime(0, context.currentTime + 0.18);
+}
