@@ -37,3 +37,56 @@ export function layoutFor(aspect: number) {
   if (aspect >= 0.8) return { shift: 0, feet: 0.34, top: 0.66, reach: 0.96 };
   return { shift: 0, feet: 0.3, top: 0.615, reach: 0.96 };
 }
+
+// Sets the camera so the friends fill their part of the card, whatever the screen's shape.
+function Frame() {
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
+  const size = useThree((state) => state.size);
+
+  useLayoutEffect(() => {
+    const aspect = size.width / size.height;
+    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const cos = Math.cos(PITCH);
+    const sin = Math.sin(PITCH);
+    const { shift, feet, top, reach } = layoutFor(aspect);
+    const halfWidth = APART + 1.55;
+
+    // Where a point lands on the screen: across (-1 to 1) and up (0 to 1).
+    const seen = (x: number, y: number, z: number, height: number, distance: number) => {
+      const qy = y - height;
+      const qz = z - distance;
+      const depth = -(qy * sin + qz * cos);
+      return { across: x / (depth * tan * aspect), up: ((qy * cos - qz * sin) / (depth * tan) + 1) / 2 };
+    };
+    // The camera's height that puts the top of the planet where the friends' feet should be.
+    const heightFor = (distance: number) => {
+      let low = -10;
+      let high = 40;
+      for (let i = 0; i < 40; i++) {
+        const middle = (low + high) / 2;
+        if (seen(0, 0, 0, middle, distance).up > feet) low = middle;
+        else high = middle;
+      }
+      return (low + high) / 2;
+    };
+    const fits = (distance: number) => {
+      const height = heightFor(distance);
+      return seen(0, CEILING, 0, height, distance).up <= top && seen(halfWidth, 2.4, 0, height, distance).across <= reach;
+    };
+    let near = 6;
+    let far = 90;
+    for (let i = 0; i < 40; i++) {
+      const middle = (near + far) / 2;
+      if (fits(middle)) far = middle;
+      else near = middle;
+    }
+    camera.fov = FOV;
+    camera.position.set(0, heightFor(far), far);
+    camera.rotation.set(-PITCH, 0, 0);
+    if (shift) camera.setViewOffset(size.width, size.height, -shift * size.width, 0, size.width, size.height);
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }, [camera, size]);
+
+  return null;
+}
