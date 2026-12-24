@@ -457,10 +457,8 @@ export function Figure({
                       color={look.brow}
                       roughness={0.9}
                       transparent
-                      opacity={0.6}
+                      opacity={0.62}
                       depthWrite={false}
-                      side={THREE.DoubleSide}
-                      forceSinglePass
                     />
                   </mesh>
                   <mesh geometry={kit.beard.chin}>

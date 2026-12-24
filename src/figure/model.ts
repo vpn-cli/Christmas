@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModifier.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Curls, HairSpec, Smooth, Table } from "./hair";
 import { EYE_X, EYE_Y, STRONG } from "./measures";
 import { facets, sculpt, seeded, shell, strand, type Bump, type Section } from "./sculpt";
@@ -460,12 +460,12 @@ function buildBeard(surface: Surface) {
     shape.quadraticCurveTo(side * 0.47, -0.58, side * 0.38, -0.71);
     shape.lineTo(side * 0.3, -0.69);
     shape.quadraticCurveTo(side * 0.37, -0.58, side * 0.33, -0.48);
-    return pressed(shape, surface, 0.004, 0.002);
+    return pressed(shape, surface, 0.004, 0.006);
   };
 
   return {
     chin: mergeGeometries([pressed(chin, surface, 0.008, 0.004), pressed(oval(0, -0.73, 0.07, 0.036), surface, 0.008, 0.004)]),
-    stubble: mergeGeometries([pressed(jaw, surface, 0.004, 0.002), beside(1), beside(-1)]),
+    stubble: mergeGeometries([pressed(jaw, surface, 0.004, 0.006), beside(1), beside(-1)]),
   };
 }
 
@@ -521,6 +521,8 @@ type Surface = (x: number, y: number) => number;
 
 // Cuts a shape's flat faces into small pieces, so that it can bend.
 const fine = new TessellateModifier(0.06, 10);
+// Where the pieces meet at more than this, in radians, there is an edge. The rest is one smooth face.
+const EDGE = 0.6;
 
 // Presses a flat shape onto a curved surface, such as the face.
 function pressed(shape: THREE.Shape, surface: Surface, depth: number, lift: number, edge = FLAT_EDGE) {
@@ -529,8 +531,7 @@ function pressed(shape: THREE.Shape, surface: Surface, depth: number, lift: numb
   for (let i = 0; i < position.count; i++) {
     position.setZ(i, position.getZ(i) + surface(position.getX(i), position.getY(i)) + lift);
   }
-  geometry.computeVertexNormals();
-  return geometry;
+  return toCreasedNormals(geometry, EDGE);
 }
 
 // The right eye: a round white, a big dark iris that lightens toward the bottom, and the line of the lid.
@@ -618,7 +619,8 @@ function buildLashes(surface: Surface) {
 
 // A soft round patch of colour on one cheek.
 function buildBlush(surface: Surface) {
-  const geometry = new THREE.CircleGeometry(0.16, 40);
+  // In rings, so that it follows the cheek all the way across.
+  const geometry = new THREE.RingGeometry(0, 0.16, 40, 8);
   geometry.translate(0.55, -0.31, 0);
   const position = geometry.getAttribute("position");
   for (let i = 0; i < position.count; i++) {
