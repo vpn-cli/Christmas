@@ -132,3 +132,42 @@ export function knit({ base, band, figure: motif, line }: Knit, kind: Motif) {
 
   return finish(canvas, 11, 1);
 }
+
+// Ribbing, for cuffs, hems and collars.
+export function rib(color: string, repeat: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+  ctx.fillRect(0, 0, 11, 32);
+  return finish(canvas, repeat, 1);
+}
+
+// Two colours in bands. `along` is the direction the bands follow each other in.
+export function stripes(a: string, b: string, repeat: number, along: "u" | "v") {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = a;
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = b;
+  if (along === "u") ctx.fillRect(0, 0, 16, 32);
+  else ctx.fillRect(0, 0, 32, 16);
+  return along === "u" ? finish(canvas, repeat, 1) : finish(canvas, 1, repeat);
+}
+
+// One colour with a narrow band of another near the bottom, as round a skirt's hem.
+export function banded(color: string, band: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 8;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 8, 128);
+  ctx.fillStyle = band;
+  ctx.fillRect(0, 100, 8, 9);
+  ctx.fillRect(0, 113, 8, 4);
+  return finish(canvas, 1, 1);
+}
