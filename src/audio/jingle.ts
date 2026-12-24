@@ -50,3 +50,13 @@ const VERSE: Bar[] = [
   [["A5", 1], ["G5", 1], ["F5", 1], ["D5", 1]],
   [["C5", 2], ["G5", 2]],
 ];
+// The chord under each bar.
+const REFRAIN_CHORDS = "C C C C F C D G C C C C F C G C".split(" ");
+const VERSE_CHORDS = "C C C F F G G C C C C F F C G C".split(" ");
+
+const CHORDS: Record<string, { bass: [string, string]; notes: string[] }> = {
+  C: { bass: ["C3", "G2"], notes: ["E4", "G4", "C5"] },
+  F: { bass: ["F2", "C3"], notes: ["F4", "A4", "C5"] },
+  G: { bass: ["G2", "D3"], notes: ["D4", "G4", "B4"] },
+  D: { bass: ["D3", "A2"], notes: ["D4", "F#4", "A4"] },
+};
