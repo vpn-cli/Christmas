@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BEAT, beatNow } from "../audio/jingle";
+import { beatLength, beatNow } from "../audio/music";
 import { LETTER } from "../card";
 import type { Look } from "../figure/people";
 import { Trio } from "./Toon";
@@ -32,7 +32,7 @@ function useDrawing(still: boolean) {
     let request = 0;
     let last = -1;
     const tick = () => {
-      const count = Math.floor(beatNow() ?? performance.now() / 1000 / BEAT);
+      const count = Math.floor(beatNow() ?? performance.now() / 1000 / beatLength());
       if (count !== last) {
         last = count;
         setStep(((count % ORDER.length) + ORDER.length) % ORDER.length);

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { beatNow, flourish, startTune, stopTune } from "./audio/jingle";
+import { beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
 import { Stickers } from "./stickers/Stickers";
@@ -120,15 +120,17 @@ export default function App() {
   const people = useMemo(() => [FRIENDS[0], HOST, FRIENDS[1]], []);
   const names = `${FRIENDS[0].name} & ${FRIENDS[1].name}`;
 
+  useEffect(() => void loadMusic(), []);
+
   const open = () => {
     setOpened(true);
-    startTune();
+    startMusic();
     setSound(true);
   };
 
   const toggleSound = () => {
-    if (sound) stopTune();
-    else startTune();
+    if (sound) stopMusic();
+    else startMusic();
     setSound(!sound);
   };
 
@@ -185,6 +187,7 @@ export default function App() {
             still={still}
             quiet={quiet}
             beat={beatNow}
+            beatLength={beatLength}
             pokes={pokes}
             onPoke={poke}
             tags={tags}

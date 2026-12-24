@@ -2,7 +2,6 @@ import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
-import { BEAT } from "../audio/jingle";
 import { FOREARM, Figure, SHOULDER, SIZE, UPPER_ARM } from "../figure/Figure";
 import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Run } from "../figure/kit";
 import { STRONG, buildHair, buildKit, type Hair, type Kit } from "../figure/model";
@@ -32,8 +31,9 @@ const OVER = 0.12;
 const FAN = APART / RADIUS;
 // How long after the card opens the three set off.
 const START = 2.3;
-// The ground's speed under a full run, slowed a little: a small planet would spin too fast otherwise.
-const PACE = ((2 * LEG * SIZE * Math.sin(STRIDE)) / BEAT) * 0.8;
+// How far the ground goes by at each step of a full run. That is a little less than the legs reach:
+// a small planet would spin too fast otherwise.
+const STEP = 2 * LEG * SIZE * Math.sin(STRIDE) * 0.8;
 
 // How the card is laid out for a screen of this shape: how far right of the middle the scene sits
 // (as a share of the width), how high the friends' feet and the top of the scene come (as shares of
@@ -238,6 +238,7 @@ function Scene({
   pokes,
   onPoke,
   tags,
+  beatLength,
 }: {
   // Left to right, as seen.
   guests: Guest[];
@@ -245,6 +246,7 @@ function Scene({
   pokes: Record<string, number>;
   onPoke: (id: string) => void;
   tags: Tags;
+  beatLength: () => number;
 }) {
   const still = useContext(StillContext);
   const beat = useContext(BeatContext);
@@ -280,7 +282,7 @@ function Scene({
 
   const planet = useRef<THREE.Group>(null);
   const run = useRef<Run>({ phase: 0, go: 0, lift: 0, squash: 0 });
-  const drive = useRef({ age: 0, rise: 0, squash: { value: 0, velocity: 0 }, jumps: 0 });
+  const drive = useRef({ age: 0, rise: 0, squash: { value: 0, velocity: 0 }, jumps: 0, count: null as number | null });
   const jumps = Object.values(pokes).reduce((sum, count) => sum + count, 0);
 
   useFrame((_, delta) => {
@@ -292,16 +294,24 @@ function Scene({
 
     // They set off a moment after they arrive, and the planet turns as fast as they run.
     r.go += ((shown && d.age > START ? 1 : 0) - r.go) * (1 - Math.exp(-dt * 1.8));
-    r.phase += (Math.PI / BEAT) * dt;
-    // While the music plays, each foot lands on a beat.
+    // While the music plays it is the music that moves their feet, and each lands on a beat: the
+    // left one on the boom of the drum, the right one on the clap. Without it they keep the same pace.
     const count = beat();
+    const before = r.phase;
+    if (count === null || d.count === null || count < d.count) r.phase += (Math.PI / beatLength()) * dt;
+    else r.phase += Math.PI * (count - d.count);
+    d.count = count;
     if (count !== null) {
-      let late = (Math.PI * count - r.phase) % Math.PI;
-      if (late > Math.PI / 2) late -= Math.PI;
-      if (late < -Math.PI / 2) late += Math.PI;
-      r.phase += late * (1 - Math.exp(-dt * 6));
+      // Out of step, as when the music has just begun, they fall in with it within a few steps.
+      const turn = 2 * Math.PI;
+      let late = (Math.PI * count - r.phase) % turn;
+      if (late > Math.PI) late -= turn;
+      if (late < -Math.PI) late += turn;
+      r.phase += late * (1 - Math.exp(-dt * 4));
     }
-    if (planet.current) planet.current.rotation.x -= (PACE / RADIUS) * r.go * dt;
+    if (planet.current) {
+      planet.current.rotation.x -= (STEP / RADIUS) * r.go * (Math.max(0, r.phase - before) / Math.PI);
+    }
 
     // A tap on anyone: all three jump together, so their hands stay joined.
     if (jumps !== d.jumps) {
@@ -317,7 +327,9 @@ function Scene({
         d.squash.velocity = -2.6;
       }
     }
-    r.squash = springTo(d.squash, 0, dt, 320, 16) + d.rise * 0.02;
+    // They give a little at each landing.
+    const give = 0.035 * r.go * Math.exp(-4 * ((((r.phase / Math.PI) % 1) + 1) % 1));
+    r.squash = springTo(d.squash, 0, dt, 320, 16) + d.rise * 0.02 - give;
   });
 
   return (
@@ -393,6 +405,7 @@ export default function Stage({
   still,
   quiet,
   beat,
+  beatLength,
   pokes,
   onPoke,
   tags,
@@ -403,6 +416,8 @@ export default function Stage({
   // In the background, behind the letter: drawn small and seldom.
   quiet: boolean;
   beat: () => number | null;
+  // Seconds to a beat, for when there is no music.
+  beatLength: () => number;
   pokes: Record<string, number>;
   onPoke: (id: string) => void;
   tags: Tags;
@@ -442,7 +457,7 @@ export default function Stage({
 
       <StillContext.Provider value={still}>
         <BeatContext.Provider value={beat}>
-          <Scene guests={guests} shown={shown} pokes={pokes} onPoke={onPoke} tags={tags} />
+          <Scene guests={guests} shown={shown} pokes={pokes} onPoke={onPoke} tags={tags} beatLength={beatLength} />
         </BeatContext.Provider>
       </StillContext.Provider>
     </Canvas>

@@ -1,5 +1,6 @@
 // "Jingle Bells" (James Lord Pierpont, 1857, long in the public domain), played on a music box
-// with sleigh bells. Everything is made in the browser: there is no sound file.
+// with sleigh bells. Everything is made in the browser: there is no sound file. It plays where the
+// card's own song is missing. See music.ts.
 
 // Seconds to a beat.
 export const BEAT = 0.3;
@@ -7,7 +8,7 @@ const BAR = 4;
 
 const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 // The pitch of a note such as "E5", in hertz.
-function pitch(name: string) {
+export function pitch(name: string) {
   const octave = Number(name.slice(-1));
   const semitone = SEMITONES[name[0]] + (name[1] === "#" ? 1 : 0);
   return 440 * Math.pow(2, (semitone - 9) / 12 + (octave - 4));
@@ -65,16 +66,18 @@ type Sound = { beat: number; play: (at: number) => void };
 
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
+// Where the notes for a tap go, which are heard whether the music box plays or not.
+let taps: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 
 // A struck bar of a music box: a clear note with a bright ring that dies away quickly.
-function chime(frequency: number, at: number, level: number, ring = 1.3) {
-  if (!context || !output) return;
+function chime(frequency: number, at: number, level: number, ring = 1.3, into = output) {
+  if (!context || !into) return;
   const gain = context.createGain();
   gain.gain.setValueAtTime(0, at);
   gain.gain.linearRampToValueAtTime(level, at + 0.005);
   gain.gain.exponentialRampToValueAtTime(0.0005, at + ring);
-  gain.connect(output);
+  gain.connect(into);
   for (const [multiple, share, life] of [
     [1, 1, 1],
     [2, 0.32, 0.6],
@@ -204,7 +207,8 @@ function queue() {
   }
 }
 
-function ready() {
+// What all the card's sound is made with, or null in a browser that has none.
+export function audio() {
   if (context) return context;
   const Audio = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Audio) return null;
@@ -215,6 +219,9 @@ function ready() {
   output = context.createGain();
   output.gain.value = 0;
   output.connect(limiter).connect(context.destination);
+  taps = context.createGain();
+  taps.gain.value = 0.9;
+  taps.connect(limiter);
 
   noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const samples = noise.getChannelData(0);
@@ -224,17 +231,17 @@ function ready() {
 
 // Starts the tune from the top. Browsers only allow this in answer to a tap or a key.
 export function startTune() {
-  const audio = ready();
-  if (!audio || !output || playing) return;
-  void audio.resume();
+  const clock = audio();
+  if (!clock || !output || playing) return;
+  void clock.resume();
   tune ??= arrange();
   playing = true;
-  origin = audio.currentTime + 0.12;
+  origin = clock.currentTime + 0.12;
   next = 0;
   round = 0;
-  output.gain.cancelScheduledValues(audio.currentTime);
-  output.gain.setValueAtTime(output.gain.value, audio.currentTime);
-  output.gain.linearRampToValueAtTime(0.9, audio.currentTime + 0.25);
+  output.gain.cancelScheduledValues(clock.currentTime);
+  output.gain.setValueAtTime(output.gain.value, clock.currentTime);
+  output.gain.linearRampToValueAtTime(0.9, clock.currentTime + 0.25);
   queue();
   timer = window.setInterval(queue, 50);
 }
@@ -254,21 +261,7 @@ export function beatNow() {
   return Math.max(0, (context.currentTime - origin) / BEAT);
 }
 
-// A few bright notes, for a tap. Heard only while the tune is on.
-const SCALE = ["C6", "D6", "E6", "G6", "A6", "C7"].map(pitch);
-export function ting(step: number) {
-  if (!context || !playing) return;
-  chime(SCALE[((step % SCALE.length) + SCALE.length) % SCALE.length], context.currentTime, 0.12, 0.9);
+// One bright note, for a tap, that many seconds from now.
+export function pling(frequency: number, wait: number, level: number, ring: number) {
+  if (context) chime(frequency, context.currentTime + wait, level, ring, taps);
 }
-export function flourish() {
-  if (!context || !playing) return;
-  const at = context.currentTime;
-  [0, 2, 3, 5].forEach((step, index) => chime(SCALE[step], at + index * 0.07, 0.1, 0.8));
-}
-
-// The tune rests while the card is out of sight.
-document.addEventListener("visibilitychange", () => {
-  if (!context || !playing) return;
-  if (document.hidden) void context.suspend();
-  else void context.resume();
-});
