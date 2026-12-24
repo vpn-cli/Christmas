@@ -403,3 +403,28 @@ function buildSmooth(spec: Smooth) {
   geometry.computeVertexNormals();
   return { locks: geometry, reachAt, top: spec.top + (spec.quiff ?? 0) * 0.4 };
 }
+
+// Paints the scalp in the hair's colour, so no skin shows through the hair.
+function paintScalp(geometry: THREE.BufferGeometry, reachAt: (turn: number) => number, skinTone: string, hairTone: string) {
+  const position = geometry.getAttribute("position");
+  const skin = new THREE.Color(skinTone);
+  const hair = new THREE.Color(hairTone);
+  const direction = new THREE.Vector3();
+  const colors: number[] = [];
+  for (let i = 0; i < position.count; i++) {
+    direction
+      .set(
+        (position.getX(i) - HEAD_CENTRE.x) / 0.88,
+        (position.getY(i) - HEAD_CENTRE.y) / 1.1,
+        (position.getZ(i) - HEAD_CENTRE.z) / 0.9
+      )
+      .normalize();
+    const polar = Math.acos(THREE.MathUtils.clamp(direction.dot(CROWN), -1, 1));
+    direction.addScaledVector(CROWN, -direction.dot(CROWN));
+    const haired = polar < reachAt(Math.atan2(direction.z, direction.x)) - 0.13;
+    const color = haired ? hair : skin;
+    colors.push(color.r, color.g, color.b);
+  }
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  return geometry;
+}
