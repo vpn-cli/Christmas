@@ -155,3 +155,38 @@ export function shell(sections: Section[], gap: (y: number) => number, bumps: Bu
   geometry.computeVertexNormals();
   return { geometry, edges, rim, frontAt };
 }
+
+// A tube whose thickness changes along its length, closed to a point at both ends.
+export function strand(
+  points: THREE.Vector3[],
+  thickness: (t: number) => number,
+  { steps = 28, sides = 12, loop = false } = {}
+) {
+  const curve = new THREE.CatmullRomCurve3(points, loop);
+  const frames = curve.computeFrenetFrames(steps, loop);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const centre = curve.getPointAt(t);
+    const radius = thickness(t);
+    for (let j = 0; j < sides; j++) {
+      const angle = (j / sides) * Math.PI * 2;
+      const offset = frames.normals[i]
+        .clone()
+        .multiplyScalar(Math.cos(angle) * radius)
+        .addScaledVector(frames.binormals[i], Math.sin(angle) * radius);
+      positions.push(centre.x + offset.x, centre.y + offset.y, centre.z + offset.z);
+      if (i < steps) {
+        const a = i * sides + j;
+        const b = i * sides + ((j + 1) % sides);
+        indices.push(a, a + sides, b, b, a + sides, b + sides);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
