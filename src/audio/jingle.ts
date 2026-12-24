@@ -60,3 +60,34 @@ const CHORDS: Record<string, { bass: [string, string]; notes: string[] }> = {
   G: { bass: ["G2", "D3"], notes: ["D4", "G4", "B4"] },
   D: { bass: ["D3", "A2"], notes: ["D4", "F#4", "A4"] },
 };
+
+type Sound = { beat: number; play: (at: number) => void };
+
+let context: AudioContext | null = null;
+let output: GainNode | null = null;
+let noise: AudioBuffer | null = null;
+
+// A struck bar of a music box: a clear note with a bright ring that dies away quickly.
+function chime(frequency: number, at: number, level: number, ring = 1.3) {
+  if (!context || !output) return;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0005, at + ring);
+  gain.connect(output);
+  for (const [multiple, share, life] of [
+    [1, 1, 1],
+    [2, 0.32, 0.6],
+    [4.02, 0.14, 0.25],
+  ]) {
+    const tone = context.createOscillator();
+    tone.type = "sine";
+    tone.frequency.value = frequency * multiple;
+    const part = context.createGain();
+    part.gain.setValueAtTime(share, at);
+    part.gain.exponentialRampToValueAtTime(0.0005, at + ring * life);
+    tone.connect(part).connect(gain);
+    tone.start(at);
+    tone.stop(at + ring + 0.05);
+  }
+}
