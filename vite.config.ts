@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -25,8 +26,30 @@ function saveMaps(): Plugin {
   };
 }
 
+// The sticker folder holds more pictures than the card shows. Only the ones its code names go into the
+// built card.
+function onlyShownStickers(): Plugin {
+  let built = "";
+  return {
+    name: "only-shown-stickers",
+    apply: "build",
+    configResolved: (config) => void (built = join(config.root, config.build.outDir)),
+    async closeBundle() {
+      const folder = join(built, "stickers");
+      const files = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
+      const scripts = (await readdir(join(built, "assets"))).filter((name) => name.endsWith(".js"));
+      const code = (await Promise.all(scripts.map((name) => readFile(join(built, "assets", name), "utf8")))).join("");
+      for (const file of files) {
+        if (!file.isFile()) continue;
+        const path = join(file.parentPath, file.name);
+        if (!code.includes(relative(folder, path).replaceAll("\\", "/"))) await rm(path);
+      }
+    },
+  };
+}
+
 // A relative base, so the built card works from any folder or host.
 export default defineConfig({
   base: "./",
-  plugins: [react(), saveMaps()],
+  plugins: [react(), saveMaps(), onlyShownStickers()],
 });
