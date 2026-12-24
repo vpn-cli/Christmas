@@ -29,9 +29,18 @@ There is no server and no database: the card is a folder of files, so all the wo
 - **It steps down by itself.** Where drawing is slow, the picture gets a little coarser until it is smooth. Behind the open letter it is drawn only a few times a second.
 - **Browsers keep what they have.** `vercel.json` lets them keep the built files, whose names change with their contents, for a year, and the pictures and the song for an hour before asking again.
 
+## Where it is
+
+The card is at https://ava-greet.vercel.app, as the project "ava" on Vercel. It is published from the laptop, and a push to GitHub does not change it. This needs version 47.2.2 or later of Vercel's command line tool:
+
+```sh
+vercel build --prod
+vercel deploy --prebuilt --prod
+```
+
 ## The song and the bongo cats
 
-The card plays `public/audio/christmas-songs.mp3`, and three bongo cats play and sing along with it, stroke by stroke, while the figures step on its beat. Neither the song nor the cats' pictures are in this repository, as they are other people's work:
+The card plays `public/audio/christmas-songs.mp3`, and three bongo cats play and sing along with it, stroke by stroke, while the figures step on its beat. Both are other people's work:
 
 - The song is "Bongo Cat - Christmas Songs", by Beebo.
 - The cat is StrayRogue's drawing, and the bongos were DitzyFlama's idea. The pictures come from [bongo.cat](https://github.com/Externalizable/bongo.cat).
@@ -45,4 +54,4 @@ python tools/score.py public/audio/christmas-songs.mp3        # writes down who 
 
 ## Sticker pictures
 
-Some of the stickers round the card, the clip in one figure's hair and the three initials over the heads are picture files that the card expects in `public/stickers`. Those files are not in this repository. Where an initial's picture is missing, the card shows a letter it builds itself.
+Some of the stickers round the card, the clip in one figure's hair and the three initials over the heads are picture files in `public/stickers`. Snoopy is by Charles M. Schulz and belongs to Peanuts Worldwide, and Hello Kitty belongs to Sanrio. The built card only takes the files it shows. Where an initial's picture is missing, the card shows a letter it builds itself.
