@@ -6,8 +6,9 @@ export type Person = {
   name: string;
   // Shown when their figure is tapped. Leave empty for none.
   note: string;
-  // The letter that floats over their head, and its colour.
-  initial: { letter: "A" | "V"; color: string };
+  // What floats over their head: a picture of their letter, from the sticker pictures, and the
+  // letter and colour the card makes of its own where that picture is not there.
+  initial: { letter: "A" | "V"; color: string; picture?: string };
   look: Look;
 };
 
@@ -15,13 +16,25 @@ export const HOST: Person = {
   id: "vipin",
   name: "Vipin",
   note: "",
-  initial: { letter: "V", color: "#2f9a66" },
+  initial: { letter: "V", color: "#2f9a66", picture: "/stickers/letters/v-heart.png" },
   look: VIPIN,
 };
 
 export const FRIENDS: [Person, Person] = [
-  { id: "arnana", name: "Arnana", note: "", initial: { letter: "A", color: "#f58bb2" }, look: ARNANA },
-  { id: "npc", name: "NPC", note: "", initial: { letter: "A", color: "#f4a938" }, look: NPC },
+  {
+    id: "arnana",
+    name: "Arnana",
+    note: "",
+    initial: { letter: "A", color: "#f58bb2", picture: "/stickers/letters/a-rain.png" },
+    look: ARNANA,
+  },
+  {
+    id: "npc",
+    name: "NPC",
+    note: "",
+    initial: { letter: "A", color: "#f4a938", picture: "/stickers/letters/a-space.png" },
+    look: NPC,
+  },
 ];
 
 // The letter inside the card. It can be written on the card itself, which keeps what is written in
