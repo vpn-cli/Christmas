@@ -136,3 +136,76 @@ function up(): Drawing {
     extras: "hearts",
   };
 }
+
+function twist(): Drawing {
+  const [a, b] = meet(213);
+  const stance = (tilt: number, legs: Stance["legs"], hands: [Point, Point], elbows: [Point, Point]): Stance => ({
+    lift: 44,
+    hip: 36,
+    tilt,
+    face: "wow",
+    legs,
+    hands,
+    elbows,
+  });
+  return {
+    stances: [
+      stance(
+        5,
+        [
+          [
+            [-29, 8],
+            [-20, 26],
+          ],
+          [
+            [22, 18],
+            [38, 22],
+          ],
+        ],
+        [[134, 178], a],
+        [
+          [-8, 4],
+          [0, 12],
+        ]
+      ),
+      stance(
+        -4,
+        [
+          [
+            [-21, 20],
+            [-37, 24],
+          ],
+          [
+            [30, 8],
+            [22, 27],
+          ],
+        ],
+        [a, b],
+        [
+          [0, 12],
+          [0, 12],
+        ]
+      ),
+      stance(
+        -5,
+        [
+          [
+            [-22, 18],
+            [-38, 22],
+          ],
+          [
+            [29, 8],
+            [20, 26],
+          ],
+        ],
+        [b, [490, 200]],
+        [
+          [0, 12],
+          [4, 8],
+        ]
+      ),
+    ],
+    shadow: 0.7,
+    extras: "stars",
+  };
+}
