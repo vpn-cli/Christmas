@@ -39,3 +39,67 @@ const WIDE: Spot[] = [
   { file: "snoopy-winter/pink-puffer-heart.webp", label: "Snoopy in a pink coat", x: 94, y: 84.5, size: 6, tilt: -8 },
   { file: "hello-kitty.png", label: "Hello Kitty", x: 86.5, y: 33, size: 4.4, tilt: 8 },
 ];
+
+function Sticker({ spot, order }: { spot: Spot; order: number }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const drag = useRef({ x: 0, y: 0, fromX: 0, fromY: 0, moved: false, held: false });
+  const [wiggle, setWiggle] = useState(0);
+  const drawn = "art" in spot ? ART[spot.art] : null;
+  const label = drawn ? drawn.label : (spot as { label: string }).label;
+
+  return (
+    <button
+      ref={button}
+      type="button"
+      className="sticker"
+      aria-label={`${label} sticker`}
+      style={
+        {
+          left: `${spot.x}%`,
+          top: `${spot.y}%`,
+          "--size": `min(${spot.size}vw, ${(spot.size * 2.1).toFixed(1)}vh)`,
+          "--tilt": `${spot.tilt}deg`,
+          "--order": order,
+        } as React.CSSProperties
+      }
+      onPointerDown={(event) => {
+        const d = drag.current;
+        d.held = true;
+        d.moved = false;
+        d.fromX = event.clientX - d.x;
+        d.fromY = event.clientY - d.y;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const d = drag.current;
+        if (!d.held) return;
+        const x = event.clientX - d.fromX;
+        const y = event.clientY - d.fromY;
+        // A small slip of the finger is still a tap.
+        if (!d.moved && Math.hypot(x - d.x, y - d.y) < 6) return;
+        d.moved = true;
+        d.x = x;
+        d.y = y;
+        if (button.current) button.current.style.translate = `${x}px ${y}px`;
+      }}
+      onPointerUp={() => (drag.current.held = false)}
+      onPointerCancel={() => (drag.current.held = false)}
+      onClick={() => {
+        if (drag.current.moved) return;
+        setWiggle((count) => count + 1);
+        ting(order);
+      }}
+    >
+      {drawn ? (
+        // Remounting the drawing restarts its wiggle.
+        <svg key={wiggle} className={wiggle ? "sticker__art is-wiggling" : "sticker__art"} viewBox="-9 -9 118 118" aria-hidden="true">
+          <g filter="url(#sticker-edge)">
+            <drawn.Art />
+          </g>
+        </svg>
+      ) : (
+        <img className="sticker__art" src={`${import.meta.env.BASE_URL}stickers/${(spot as { file: string }).file}`} alt="" draggable={false} />
+      )}
+    </button>
+  );
+}
