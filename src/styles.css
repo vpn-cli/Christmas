@@ -238,3 +238,24 @@ button {
     left: 26%;
   }
 }
+
+@media (max-aspect-ratio: 4/5) {
+  .wish {
+    top: clamp(58px, 9.5vh, 92px);
+  }
+
+  .wish h1 {
+    font-size: clamp(2.8rem, 14.6vw, 4.9rem);
+    line-height: 0.98;
+  }
+
+  .wish h1 .word {
+    display: block;
+    width: max-content;
+    margin-inline: auto;
+  }
+
+  .wish__names {
+    font-size: clamp(1.9rem, 8vw, 2.6rem);
+  }
+}
