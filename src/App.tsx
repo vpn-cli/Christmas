@@ -60,3 +60,16 @@ function Garland() {
     </div>
   );
 }
+
+// One word of the greeting, as letters cut out one by one and stuck down a little unevenly.
+function Word({ text }: { text: string }) {
+  return (
+    <span className="word" aria-hidden="true">
+      {text.split("").map((letter, index) => (
+        <span key={index} className="word__letter">
+          {letter}
+        </span>
+      ))}
+    </span>
+  );
+}
