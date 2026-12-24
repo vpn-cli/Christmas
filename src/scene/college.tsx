@@ -247,3 +247,19 @@ export function Flag({ kind, size = 0.2, pole }: { kind: "india" | "japan"; size
     </group>
   );
 }
+
+// Mount Fuji, small: a blue cone with a flat top, and snow on it.
+export function Fuji() {
+  return (
+    <group>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.04, 0.23, 0.27, 32]} />
+        <Clay color="#7391c2" roughness={0.75} clearcoat={0.05} />
+      </mesh>
+      <mesh position={[0, 0.094, 0]}>
+        <cylinderGeometry args={[0.043, 0.103, 0.09, 32]} />
+        <meshStandardMaterial color="#fffdf8" roughness={1} />
+      </mesh>
+    </group>
+  );
+}
