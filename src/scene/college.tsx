@@ -167,3 +167,46 @@ function lettering(text: string, ink: string, paper: string | null, style: strin
   texture.anisotropy = 8;
   return texture;
 }
+
+// A flag's picture. Both are three wide to two tall.
+function paintFlag(kind: "india" | "japan") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 192;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 192, 128);
+  if (kind === "japan") {
+    ctx.fillStyle = "#bc002d";
+    ctx.beginPath();
+    ctx.arc(96, 64, 38.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Saffron, white and green, with the wheel of twenty-four spokes in navy on the white.
+    ctx.fillStyle = "#ff9933";
+    ctx.fillRect(0, 0, 192, 128 / 3);
+    ctx.fillStyle = "#138808";
+    ctx.fillRect(0, (128 * 2) / 3, 192, 128 / 3);
+    ctx.strokeStyle = "#000080";
+    ctx.fillStyle = "#000080";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(96, 64, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    for (let spoke = 0; spoke < 24; spoke++) {
+      const turn = (spoke / 24) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(96, 64);
+      ctx.lineTo(96 + Math.cos(turn) * 15, 64 + Math.sin(turn) * 15);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(96, 64, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
