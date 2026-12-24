@@ -575,3 +575,191 @@ function Eye({ x, face, lashes }: { x: number; face: Face; lashes: boolean }) {
     </>
   );
 }
+
+function Head({ look, face }: { look: Look; face: Face }) {
+  const spec = look.hair.spec;
+  const shape = drawn(look);
+  const hair = look.hair.color;
+  const brow = face === "ready" ? -9 : -11;
+  const glasses = look.glasses;
+  const soft = look.smile === "soft";
+
+  return (
+    <>
+      {!(spec.style !== "bare" && spec.overEars) &&
+        [-50, 50].map((x) => (
+          <g key={x}>
+            <circle cx={x} cy={5} r={9.5} fill={look.skin} {...outline} />
+            <path d={`M${x + Math.sign(x) * 2} 1v7`} stroke={look.skinDeep} strokeWidth={3} strokeLinecap="round" />
+          </g>
+        ))}
+      <ellipse cx={0} cy={0} rx={50} ry={46} fill={look.skin} {...outline} />
+
+      {/* The face */}
+      {[-33, 33].map((x) => (
+        <ellipse key={x} cx={x} cy={20} rx={8.6} ry={5.6} fill="#f0806f" opacity={0.3 + look.blush * 0.6} />
+      ))}
+      {[-19, 19].map((x) => (
+        <g key={x}>
+          <Eye x={x} face={face} lashes={Boolean(look.lashes)} />
+          <path
+            d={`M${x - 8} ${brow + 1.5}Q${x} ${brow - 4} ${x + 8} ${brow + 1.5}`}
+            fill="none"
+            stroke={look.brow}
+            strokeWidth={3}
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+      {/* A short beard: thin along the jaw and up beside the mouth, thick on the chin */}
+      {look.beard && (
+        <>
+          <path
+            d="M43 20.5A48.5 44.5 0 0 1-43 20.5Q-30 27-20 34.5Q0 41 20 34.5Q30 27 43 20.5Z"
+            fill={look.brow}
+            opacity={0.5}
+          />
+          <path
+            d="M-17 25Q-22.5 30-21 36M17 25Q22.5 30 21 36"
+            fill="none"
+            stroke={look.brow}
+            strokeWidth={3.2}
+            strokeLinecap="round"
+            opacity={0.8}
+          />
+          <path d="M-22 34Q-15 45.6 0 46Q15 45.6 22 34Q10 41.4 0 41.4Q-10 41.4-22 34Z" fill={look.brow} opacity={0.95} />
+        </>
+      )}
+      {/* The mouth sits a little lower under a moustache. */}
+      <g transform={look.moustache ? "translate(0 4.5)" : undefined}>
+        {face === "ready" || soft ? (
+          <path
+            d={face === "ready" ? "M-9 21Q0 30 9 21" : "M-12.5 20Q0 34 12.5 20"}
+            fill="none"
+            stroke={INK}
+            strokeWidth={3.2}
+            strokeLinecap="round"
+          />
+        ) : (
+          <>
+            <path
+              d="M-12.5 19Q0 23.5 12.5 19Q11.5 37 0 37Q-11.5 37-12.5 19Z"
+              fill="#7c2a2c"
+              stroke={INK}
+              strokeWidth={2.4}
+              strokeLinejoin="round"
+            />
+            <ellipse cx={0} cy={32.4} rx={6} ry={3.2} fill="#ee8d88" />
+          </>
+        )}
+      </g>
+      {look.moustache && (
+        <path d="M-17 25.5Q-9 14 0 17.4Q9 14 17 25.5Q8 20.4 0 21.8Q-8 20.4-17 25.5Z" fill={look.brow} />
+      )}
+
+      {glasses && glasses.style === "soft" && (
+        <g fill="rgb(255 255 255 / 0.2)" stroke={glasses.color} strokeWidth={3.4}>
+          <rect x={-35} y={-8} width={31} height={27} rx={9.5} />
+          <rect x={4} y={-8} width={31} height={27} rx={9.5} />
+          <path d="M-4 3Q0 0.6 4 3" fill="none" strokeLinecap="round" />
+        </g>
+      )}
+      {glasses && glasses.style !== "soft" && (
+        <g fill="rgb(255 255 255 / 0.2)" stroke={glasses.color} strokeWidth={glasses.style === "wire" ? 2.2 : 3.6}>
+          <circle cx={-19.5} cy={4.5} r={14.6} />
+          <circle cx={19.5} cy={4.5} r={14.6} />
+          <path d="M-4 3Q0 0.6 4 3" fill="none" strokeLinecap="round" />
+        </g>
+      )}
+
+      {/* The hair */}
+      {spec.style === "curls" && !shape && (
+        <>
+          {CURLS.map(([x, y, r], index) => (
+            <circle key={index} cx={n(x)} cy={n(y)} r={r} fill={hair} stroke={INK} strokeWidth={LINE * 2} />
+          ))}
+          {CURLS.map(([x, y, r], index) => (
+            <circle key={index} cx={n(x)} cy={n(y)} r={r} fill={hair} />
+          ))}
+          <path
+            d="M-36-36q6-9 14-3M-8-52q7-8 14-1M20-38q8-7 14 1M-50-14q3-9 11-7M38-14q8-4 11 5M-14-30q7-7 13 0"
+            fill="none"
+            stroke="#fff"
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            opacity={0.2}
+          />
+        </>
+      )}
+      {shape && (
+        <>
+          {shape.tuft && <path d={shape.tuft} fill={hair} {...outline} />}
+          <path d={shape.front} fill={hair} {...outline} />
+          <path
+            d={shape.shine}
+            fill="none"
+            stroke="#fff"
+            strokeWidth={shape.tuft ? 2.8 : 4}
+            strokeLinecap="round"
+            opacity={0.2}
+          />
+        </>
+      )}
+
+      {look.muffs && (
+        <>
+          {/* A rabbit's ears on the band: one up, one a little further over */}
+          {look.muffs.ears &&
+            [-1, 1].map((side) => (
+              <g key={side} transform={`translate(${side * 22} -62) rotate(${side > 0 ? 17 : -10})`}>
+                <ellipse cx={0} cy={-19} rx={9.5} ry={23} fill={look.muffs!.fur} {...outline} />
+                <ellipse cx={0} cy={-18} rx={4.4} ry={15} fill={look.muffs!.ears} />
+              </g>
+            ))}
+          <Limb d="M-56 2C-59-42-31-61 0-61C31-61 59-42 56 2" width={4.5} color={look.muffs.band} />
+          {[-56, 56].map((x) => (
+            <circle key={x} cx={x} cy={8} r={14.5} fill={look.muffs!.fur} {...outline} />
+          ))}
+        </>
+      )}
+      {look.hat && (
+        <g transform={`scale(${-look.hat.side} 1)`}>
+          <Hat cap={look.hat.cap} fur={look.hat.fur} />
+        </g>
+      )}
+      {/* A straw hat on top of the hair, tipped back: its wide brim, the round crown, and the
+          ribbon round the foot of the crown */}
+      {look.strawHat && (
+        <g transform="rotate(-7 0 -50)">
+          <ellipse cx={0} cy={-51} rx={69} ry={14.5} fill={look.strawHat.straw} {...outline} />
+          <path
+            d="M-39-53C-40-82-24-95 0-95C24-95 40-82 39-53Q0-40-39-53Z"
+            fill={look.strawHat.straw}
+            {...outline}
+          />
+          <path d="M-39-53Q0-40 39-53L38.4-64Q0-51.5-38.4-64Z" fill={look.strawHat.band} {...outline} />
+          <path
+            d="M-28-78Q0-69 28-78M-20-88Q0-82 20-88M-58-49Q0-33 58-49"
+            fill="none"
+            stroke={INK}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            opacity={0.2}
+          />
+        </g>
+      )}
+      {/* A clip in the hair at the front: the picture as it is */}
+      {look.clip && (
+        <image
+          href={look.clip.image}
+          x={look.clip.side * 31 - 13}
+          y={-52}
+          width={26}
+          height={22}
+          preserveAspectRatio="xMidYMid meet"
+          transform={`rotate(${look.clip.side * 14} ${look.clip.side * 31} -41)`}
+        />
+      )}
+    </>
+  );
+}
