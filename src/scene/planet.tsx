@@ -305,3 +305,14 @@ function Cane({ cane }: { cane: ReturnType<typeof buildCane> }) {
     </group>
   );
 }
+
+// A few presents, stacked.
+function Gifts() {
+  return (
+    <group>
+      <Gift size={[0.62, 0.46, 0.56]} paper="#f3b53a" ribbon="#cf3a34" position={[-0.2, 0, 0.05]} turn={0.3} />
+      <Gift size={[0.5, 0.4, 0.5]} paper="#fff3dc" ribbon="#23684a" position={[0.42, 0, -0.1]} turn={-0.4} />
+      <Gift size={[0.36, 0.3, 0.36]} paper="#cf3a34" ribbon="#fff3dc" position={[0.08, 0, 0.52]} turn={0.7} />
+    </group>
+  );
+}
