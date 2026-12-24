@@ -316,3 +316,41 @@ function Gifts() {
     </group>
   );
 }
+
+export function Planet() {
+  const map = useMemo(paintMap, []);
+  const ball = useMemo(buildBall, []);
+  const cane = useMemo(buildCane, []);
+
+  return (
+    <>
+      <mesh receiveShadow geometry={ball}>
+        <meshStandardMaterial map={map} roughness={0.96} />
+      </mesh>
+      {FEATURES.map((feature) => (
+        <Stand key={`${feature.kind}-${feature.round}`} place={feature}>
+          <group rotation={[0, feature.turn ?? 0, 0]}>
+            {feature.kind === "tree" && <Tree position={[0, 0, 0]} scale={feature.size} />}
+            {feature.kind === "fir" && <Fir size={feature.size} />}
+            {feature.kind === "snowman" && <group scale={feature.size}><Snowman position={[0, 0, 0]} /></group>}
+            {feature.kind === "gifts" && <Gifts />}
+            {feature.kind === "cane" && <Cane cane={cane} />}
+          </group>
+        </Stand>
+      ))}
+
+      {/* The college at Kharagpur, turned a little toward the friends as they pass */}
+      <Stand place={KHARAGPUR} sink={0.02}>
+        <group rotation={[0, -0.3, 0]} scale={0.66}>
+          <College />
+        </group>
+      </Stand>
+      <Stand place={FUJI} sink={-0.1}>
+        <Fuji />
+      </Stand>
+      <Stand place={HONSHU}>
+        <Flag kind="japan" pole={0.62} size={0.24} />
+      </Stand>
+    </>
+  );
+}
