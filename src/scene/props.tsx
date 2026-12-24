@@ -54,3 +54,121 @@ export function Gift({
     </group>
   );
 }
+
+// The tree's tiers, from the bottom: where each starts, how wide it is and how tall.
+const TIERS: [base: number, radius: number, height: number][] = [
+  [0.42, 1.3, 1.5],
+  [1.28, 1.08, 1.34],
+  [2.04, 0.84, 1.18],
+  [2.7, 0.6, 1.05],
+];
+const BAUBLES = ["#d8413a", "#f3b53a", "#fff3dc"];
+
+function starShape(outer: number, inner: number) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const radius = i % 2 ? inner : outer;
+    const angle = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+  return shape;
+}
+
+// A Christmas tree in tiers, hung with baubles and small lights that twinkle, with a star on top.
+export function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  const still = useContext(StillContext);
+  const lights = useRef<THREE.InstancedMesh>(null);
+
+  const { baubles, bulbs, star } = useMemo(() => {
+    const random = seeded(12);
+    const baubles: { at: [number, number, number]; color: string }[] = [];
+    const bulbs: { at: THREE.Vector3; phase: number }[] = [];
+    TIERS.forEach(([base, radius, height], tier) => {
+      // The tree is seen from every side as the planet turns, so it is decorated all the way round.
+      const count = 12 - tier * 2;
+      for (let i = 0; i < count; i++) {
+        const angle = ((i + random() * 0.6) / count) * Math.PI * 2;
+        const up = 0.12 + random() * 0.42;
+        const reach = radius * (1 - up) + 0.03;
+        baubles.push({
+          at: [Math.cos(angle) * reach, base + height * up, Math.sin(angle) * reach],
+          color: BAUBLES[(i + tier) % BAUBLES.length],
+        });
+      }
+      for (let i = 0; i < count + 2; i++) {
+        const angle = ((i + 0.5 + random() * 0.4) / (count + 2)) * Math.PI * 2;
+        const up = 0.03 + (i % 2) * 0.05;
+        const reach = radius * (1 - up) + 0.02;
+        bulbs.push({
+          at: new THREE.Vector3(Math.cos(angle) * reach, base + height * up, Math.sin(angle) * reach),
+          phase: random() * Math.PI * 2,
+        });
+      }
+    });
+    const star = new THREE.ExtrudeGeometry(starShape(0.34, 0.15), {
+      depth: 0.1,
+      bevelEnabled: true,
+      bevelSize: 0.03,
+      bevelThickness: 0.03,
+      bevelSegments: 3,
+    });
+    star.translate(0, 0, -0.05);
+    return { baubles, bulbs, star };
+  }, []);
+
+  const lit = useMemo(() => new THREE.Color("#ffe9a8"), []);
+  const dim = useMemo(() => new THREE.Color("#b9812c"), []);
+  const color = useMemo(() => new THREE.Color(), []);
+  const placed = useRef(false);
+
+  useFrame(({ clock }) => {
+    const mesh = lights.current;
+    if (!mesh) return;
+    if (!placed.current) {
+      const matrix = new THREE.Matrix4();
+      bulbs.forEach((bulb, index) => mesh.setMatrixAt(index, matrix.makeTranslation(bulb.at.x, bulb.at.y, bulb.at.z)));
+      mesh.instanceMatrix.needsUpdate = true;
+      placed.current = true;
+    }
+    bulbs.forEach((bulb, index) => {
+      // Each bulb is on for most of its turn, then off for a moment.
+      const on = still || Math.sin(clock.elapsedTime * 1.7 + bulb.phase) > -0.35;
+      mesh.setColorAt(index, color.copy(on ? lit : dim));
+    });
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  });
+
+  const top = TIERS[TIERS.length - 1];
+
+  return (
+    <group position={position} scale={scale}>
+      <mesh castShadow position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[0.17, 0.2, 0.6, 20]} />
+        <Clay color="#7a4a2b" roughness={0.85} clearcoat={0} />
+      </mesh>
+      {TIERS.map(([base, radius, height]) => (
+        <mesh key={base} castShadow receiveShadow position={[0, base + height / 2, 0]}>
+          <coneGeometry args={[radius, height, 48]} />
+          <Clay color="#23704e" roughness={0.78} clearcoat={0.08} />
+        </mesh>
+      ))}
+      {baubles.map(({ at, color }, index) => (
+        <mesh key={index} castShadow position={at}>
+          <sphereGeometry args={[0.105, 20, 16]} />
+          <Clay color={color} roughness={0.25} clearcoat={0.8} />
+        </mesh>
+      ))}
+      <instancedMesh ref={lights} args={[undefined, undefined, bulbs.length]} frustumCulled={false}>
+        <sphereGeometry args={[0.05, 10, 8]} />
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      <mesh castShadow geometry={star} position={[0, top[0] + top[2] + 0.22, 0]}>
+        <Clay color="#f6c453" roughness={0.3} clearcoat={0.7} />
+      </mesh>
+    </group>
+  );
+}
