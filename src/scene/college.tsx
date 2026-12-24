@@ -25,3 +25,124 @@ function standing(wide: number, tall: number, deep: number, x: number, z: number
 function ball(wide: number, tall: number, deep: number, x: number, y: number, z: number): Solid {
   return new THREE.SphereGeometry(0.5, 16, 12).scale(wide, tall, deep).translate(x, y, z);
 }
+
+// Where the front of the frame is, and of the wall set back behind its pillars.
+const FRONT = 0.35;
+const RECESS = 0.21;
+// The tower, and the stair block beside it.
+const TOWER = { x: -0.588, z: -0.2, wide: 0.35, tall: 2 };
+const STAIR = { x: -0.85, z: -0.17, wide: 0.405, deep: 0.36, tall: 1.57 };
+
+function build() {
+  const white: Solid[] = [];
+  const shade: Solid[] = [];
+  const tan: Solid[] = [];
+  const porch: Solid[] = [];
+  const glass: Solid[] = [];
+  const green: Solid[] = [];
+  const bed: Solid[] = [];
+  const red: Solid[] = [];
+  const gold: Solid[] = [];
+  const snow: Solid[] = [];
+  const bronze: Solid[] = [];
+
+  // The frame: the body of the building, a block to each side of the pillars, the band across
+  // the top, an edge that stands a little proud all round, and the roof.
+  white.push(standing(2, 1.1, 0.56, 0, -0.07));
+  white.push(block(2, 0.16, 0.16, 0, 0.94, 0.29));
+  white.push(block(2.06, 0.035, 0.78, 0, 1.1, 0.01));
+  for (const side of [-1, 1]) {
+    white.push(standing(0.36, 1.1, 0.14, side * 0.82, 0.28));
+    white.push(standing(0.05, 1.1, 0.06, side * 0.995, 0.36));
+    // A strip of windows up each side block
+    tan.push(block(0.11, 0.94, 0.008, side * 0.82, 0.06, FRONT + 0.004));
+    for (const y of [0.16, 0.41, 0.66, 0.91]) glass.push(block(0.07, 0.11, 0.008, side * 0.82, y - 0.055, FRONT + 0.008));
+  }
+
+  // Six pillars, and the wall behind them with three floors of windows.
+  shade.push(block(1.28, 0.6, 0.012, 0, 0.34, RECESS + 0.004));
+  for (let bay = 0; bay < 7; bay++) {
+    const x = -0.64 + (1.28 * (bay + 0.5)) / 7;
+    for (const y of [0.45, 0.64, 0.83]) glass.push(block(0.085, 0.11, 0.01, x, y - 0.055, RECESS + 0.012));
+    if (bay) white.push(block(0.05, 0.6, 0.06, -0.64 + (1.28 * bay) / 7, 0.34, 0.32));
+  }
+
+  // The porch, with its five openings and its plants along the top.
+  porch.push(standing(1.48, 0.34, 0.27, 0, FRONT + 0.135));
+  tan.push(block(1.52, 0.02, 0.3, 0, 0.34, FRONT + 0.14));
+  for (let opening = -2; opening <= 2; opening++) glass.push(block(0.15, 0.2, 0.008, opening * 0.21, 0.03, FRONT + 0.272));
+  for (let plant = 0; plant < 9; plant++) {
+    const x = -0.64 + plant * 0.16;
+    green.push(ball(0.075, 0.07, 0.07, x, 0.39, FRONT + 0.22));
+    (plant % 2 ? red : gold).push(ball(0.028, 0.028, 0.028, x + 0.02, 0.425, FRONT + 0.235));
+  }
+
+  // The tower: a tall plain shaft, a ledge, and the open top under its flat roof.
+  white.push(standing(TOWER.wide, TOWER.tall, TOWER.wide, TOWER.x, TOWER.z));
+  white.push(block(0.4, 0.02, 0.4, TOWER.x, TOWER.tall, TOWER.z));
+  shade.push(block(0.25, 0.1, 0.25, TOWER.x, TOWER.tall + 0.02, TOWER.z));
+  for (const x of [-0.16, 0.16]) {
+    for (const z of [-0.16, 0.16]) white.push(block(0.03, 0.1, 0.03, TOWER.x + x, TOWER.tall + 0.02, TOWER.z + z));
+  }
+  tan.push(block(0.42, 0.028, 0.42, TOWER.x, TOWER.tall + 0.12, TOWER.z));
+  snow.push(ball(0.36, 0.07, 0.36, TOWER.x, TOWER.tall + 0.15, TOWER.z));
+
+  // The stair block beside it, lower, with small windows and a balcony at each landing.
+  white.push(standing(STAIR.wide, STAIR.tall, STAIR.deep, STAIR.x, STAIR.z));
+  white.push(block(STAIR.wide + 0.025, 0.02, STAIR.deep + 0.025, STAIR.x, STAIR.tall, STAIR.z));
+  for (const y of [1.44, 1.31, 1.18]) glass.push(block(0.12, 0.035, 0.008, -0.93, y, STAIR.z + STAIR.deep / 2 + 0.002));
+  for (const y of [1.42, 1.18, 0.94, 0.7]) {
+    white.push(block(0.06, 0.02, 0.2, -1.08, y, STAIR.z));
+    white.push(block(0.012, 0.05, 0.2, -1.105, y, STAIR.z));
+  }
+
+  // The wings: two floors, each with a row of windows in a band.
+  for (const side of [-1, 1]) {
+    white.push(standing(0.3, 0.56, 0.55, side * 1.15, -0.025));
+    white.push(block(0.33, 0.025, 0.59, side * 1.16, 0.56, -0.025));
+    snow.push(ball(0.24, 0.05, 0.4, side * 1.16, 0.59, -0.03));
+    for (const y of [0.14, 0.4]) {
+      tan.push(block(0.3, 0.14, 0.006, side * 1.15, y - 0.07, 0.253));
+      for (const x of [1.06, 1.15, 1.24]) glass.push(block(0.055, 0.085, 0.008, side * x, y - 0.0425, 0.258));
+    }
+  }
+
+  // The round lawn in front, a low bed with flowers round the bust in its middle.
+  const LAWN = 0.94;
+  bed.push(new THREE.CylinderGeometry(0.21, 0.21, 0.02 + UNDER, 32).translate(0, 0.01 - UNDER / 2, LAWN));
+  shade.push(new THREE.TorusGeometry(0.21, 0.018, 8, 32).rotateX(Math.PI / 2).translate(0, 0.018, LAWN));
+  shade.push(block(0.05, 0.1, 0.05, 0, 0.02, LAWN));
+  bronze.push(ball(0.066, 0.075, 0.066, 0, 0.155, LAWN));
+  for (let flower = 0; flower < 10; flower++) {
+    const turn = (flower / 10) * Math.PI * 2;
+    (flower % 2 ? red : gold).push(ball(0.04, 0.036, 0.04, Math.sin(turn) * 0.13, 0.035, LAWN + Math.cos(turn) * 0.13));
+  }
+
+  // Small trees by the wings, with snow on their tips. The ground is lower out there.
+  for (const [x, z] of [
+    [-1.24, 0.5],
+    [1.1, 0.5],
+    [1.36, 0.46],
+  ]) {
+    green.push(new THREE.ConeGeometry(0.1, 0.42, 16).translate(x, 0.05, z));
+    snow.push(new THREE.ConeGeometry(0.042, 0.13, 16).translate(x, 0.21, z));
+  }
+
+  // The flagpole on the roof.
+  shade.push(new THREE.CylinderGeometry(0.009, 0.009, 0.56, 8).translate(0.76, 1.135 + 0.28, 0));
+
+  const merged = (solids: Solid[]) => mergeGeometries(solids.map((solid) => (solid.index ? solid.toNonIndexed() : solid)));
+  return {
+    white: merged(white),
+    shade: merged(shade),
+    tan: merged(tan),
+    porch: merged(porch),
+    glass: merged(glass),
+    green: merged(green),
+    bed: merged(bed),
+    red: merged(red),
+    gold: merged(gold),
+    snow: merged(snow),
+    bronze: merged(bronze),
+  };
+}
