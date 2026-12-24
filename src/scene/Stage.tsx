@@ -163,3 +163,60 @@ function Anchor({ tag, at }: { tag: () => HTMLElement | null | undefined; at: [n
 
   return <group ref={point} position={at} />;
 }
+
+// Where each of the three stands on the planet, and how far they lean with the ground.
+const SPOTS = [-FAN, 0, FAN].map((angle) => ({
+  position: [RADIUS * Math.sin(angle), RADIUS * Math.cos(angle) - RADIUS, 0] as [number, number, number],
+  lean: -angle,
+}));
+
+// How an arm is held for its hand to be that far out from its shoulder, and that far below it:
+// how far the upper arm hangs out from the body, and how much the elbow bends. The elbow hangs low.
+function reachFor(across: number, down: number) {
+  const far = Math.min(Math.hypot(across, down), UPPER_ARM + FOREARM - 1e-4);
+  const inside = Math.acos((UPPER_ARM * UPPER_ARM + far * far - FOREARM * FOREARM) / (2 * UPPER_ARM * far));
+  const elbow = Math.acos((UPPER_ARM * UPPER_ARM + FOREARM * FOREARM - far * far) / (2 * UPPER_ARM * FOREARM));
+  return { hold: Math.atan2(across, down) - inside, bend: Math.PI - elbow };
+}
+
+// How two neighbours hold hands. Their arms are a little short of straight, so the elbows are soft,
+// and each hand stops just short of the other's, so the two lie side by side.
+const SLACK = 0.955;
+const BESIDE = 0.062;
+
+// `broad` and `beside` are how broad the middle friend and the outer one are built: their shoulders
+// are that much further apart.
+function clasp(broad: number, beside: number) {
+  // The middle friend's shoulder, and the near shoulder of the friend on the right.
+  const cos = Math.cos(FAN);
+  const sin = Math.sin(FAN);
+  const ax = SHOULDER.x * broad;
+  const ay = SHOULDER.y;
+  const [fx, fy] = SPOTS[2].position;
+  const out = SHOULDER.x * beside;
+  const bx = fx - out * cos + SHOULDER.y * sin;
+  const by = fy + out * sin + SHOULDER.y * cos;
+  const span = Math.hypot(bx - ax, by - ay);
+  const ux = (bx - ax) / span;
+  const uy = (by - ay) / span;
+  // Where the hands meet: below the line between the two shoulders.
+  const reach = (UPPER_ARM + FOREARM) * SLACK;
+  const sag = Math.sqrt(Math.max(0, reach * reach - (span / 2) * (span / 2)));
+  const mx = (ax + bx) / 2 + uy * sag;
+  const my = (ay + by) / 2 - ux * sag;
+
+  // The middle friend's hand, on the near side of that point.
+  const px = mx - ux * BESIDE;
+  const py = my - uy * BESIDE;
+  // The outer friend's, on the far side, measured from where that friend stands: upright there
+  // leans with the ground.
+  const qx = mx + ux * BESIDE - fx;
+  const qy = my + uy * BESIDE - fy;
+  const lx = qx * cos - qy * sin;
+  const ly = qx * sin + qy * cos;
+
+  return {
+    middle: { ...reachFor(px - ax, ay - py), front: true },
+    outer: { ...reachFor(-out - lx, SHOULDER.y - ly), front: false },
+  };
+}
