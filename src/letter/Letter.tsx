@@ -45,3 +45,19 @@ function useDrawing(still: boolean) {
 
   return ORDER[step];
 }
+
+function Stamp() {
+  return (
+    <svg className="letter__stamp" viewBox="0 0 128 84" aria-hidden="true">
+      <g fill="none" stroke="#4a1714" strokeWidth="2.6" strokeLinecap="round" opacity="0.34">
+        <path d="M4 22q8-7 16 0t16 0 16 0 16 0M4 38q8-7 16 0t16 0 16 0 16 0M4 54q8-7 16 0t16 0 16 0 16 0" />
+        <circle cx="34" cy="38" r="27" />
+      </g>
+      <rect x="66" y="6" width="56" height="72" rx="3" fill="#fffaf0" stroke="#4a1714" strokeWidth="2.6" />
+      {/* Its edge is cut into small bites, as a stamp's is. */}
+      <rect x="66" y="6" width="56" height="72" rx="3" fill="none" stroke="#fff3dc" strokeWidth="6" strokeLinecap="round" strokeDasharray="0.1 8" />
+      <rect x="74" y="14" width="40" height="56" rx="2" fill="#c63a32" />
+      <path d="M94 22l11 14h-5.6l8.6 12h-10.6v10h-6.8v-10h-10.6l8.6-12h-5.6z" fill="#fff3dc" />
+    </svg>
+  );
+}
