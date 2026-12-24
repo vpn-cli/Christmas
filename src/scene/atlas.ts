@@ -188,3 +188,18 @@ export function placeOf(country: Country, spot: Spot): Place {
   }
   return { aside: Math.asin(way.x) / DEG, round: (Math.atan2(way.z, way.y) / DEG + 360) % 360 };
 }
+
+// How much the sea is kept clear round the countries, at a point of the planet: 1 near one, so its
+// coast is its own and no other land runs into it, and 0 far from both.
+const clearings = COUNTRIES.map((country) => ({
+  out: outward(country.at),
+  inner: Math.cos(country.clear * DEG),
+  outer: Math.cos((country.clear + 11) * DEG),
+}));
+export function clearSea(x: number, y: number, z: number) {
+  let clear = 0;
+  for (const { out, inner, outer } of clearings) {
+    clear = Math.max(clear, THREE.MathUtils.smoothstep(out.x * x + out.y * y + out.z * z, outer, inner));
+  }
+  return clear;
+}
