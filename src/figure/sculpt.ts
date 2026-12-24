@@ -190,3 +190,12 @@ export function strand(
   geometry.computeVertexNormals();
   return geometry;
 }
+
+// A repeatable stand-in for Math.random, so the hair looks the same on every visit.
+export function seeded(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state * 16807) % 2147483647;
+    return (state - 1) / 2147483646;
+  };
+}
