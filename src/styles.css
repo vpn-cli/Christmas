@@ -337,3 +337,51 @@ img.sticker__art {
     scale: 1;
   }
 }
+
+/* Names at the figures' feet. The scene moves each tag to its place. */
+.nametags {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.nametag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  padding: 2px 14px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--ink);
+  rotate: -3deg;
+  opacity: 0;
+  transition: opacity 0.4s ease-out 1.3s;
+}
+
+/* Stuck on by hand, so no two sit quite the same way. */
+.nametag:nth-child(2) {
+  rotate: 2deg;
+  background: #ffe9a8;
+}
+
+.nametag:nth-child(3) {
+  rotate: -1.5deg;
+}
+
+.is-open .nametag {
+  opacity: 1;
+}
+
+.nametag:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
