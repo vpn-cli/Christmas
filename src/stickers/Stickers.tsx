@@ -103,3 +103,40 @@ function Sticker({ spot, order }: { spot: Spot; order: number }) {
     </button>
   );
 }
+
+// Stickers around the edges of the card. Each can be tapped, and dragged somewhere else.
+export function Stickers() {
+  const [upright, setUpright] = useState(() => window.matchMedia("(max-aspect-ratio: 5/4)").matches);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-aspect-ratio: 5/4)");
+    const handleChange = () => setUpright(query.matches);
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
+  }, []);
+
+  const spots = upright ? UPRIGHT : WIDE;
+
+  return (
+    <div className="stickers">
+      {/* The white border a drawn sticker is cut out with: its outline, grown and filled. */}
+      <svg className="stickers__defs" aria-hidden="true" width="0" height="0">
+        <filter id="sticker-edge" x="-30%" y="-30%" width="160%" height="160%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" />
+          <feComponentTransfer result="edge">
+            <feFuncA type="linear" slope="30" intercept="-1.2" />
+          </feComponentTransfer>
+          <feFlood floodColor="#fffaf0" />
+          <feComposite in2="edge" operator="in" result="paper" />
+          <feMerge>
+            <feMergeNode in="paper" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </svg>
+      {spots.map((spot, index) => (
+        <Sticker key={`${upright}-${index}`} spot={spot} order={index} />
+      ))}
+    </div>
+  );
+}
