@@ -823,3 +823,46 @@ textarea.letter__body::placeholder {
     transform: rotateY(-92deg);
   }
 }
+
+/* On an upright screen the two pages stack. */
+@media (max-aspect-ratio: 5/4) {
+  .letter__card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    width: min(92vw, 520px);
+    height: min(88vh, 860px);
+    height: min(88dvh, 860px);
+    aspect-ratio: auto;
+    rotate: 0deg;
+  }
+
+  .letter__page--picture {
+    padding: 22px 16px 34px;
+    border-right-width: 3.5px;
+    border-bottom-width: 1.75px;
+    border-radius: 22px 22px 0 0;
+    background-image: radial-gradient(circle, rgb(255 243 220 / 0.2) 2.6px, transparent 3.2px);
+    background-size: 30px 30px;
+  }
+
+  .letter__page--words {
+    padding: 18px 20px 14px;
+    border-left-width: 3.5px;
+    border-top-width: 1.75px;
+    border-radius: 0 0 22px 22px;
+    background: var(--page);
+    transform-origin: center top;
+    animation-name: unfold-down;
+  }
+
+  .letter__close {
+    top: -14px;
+    right: -8px;
+  }
+}
+
+@keyframes unfold-down {
+  from {
+    transform: rotateX(92deg);
+  }
+}
