@@ -3,15 +3,15 @@ import { beatNow, songNow } from "../audio/music";
 import { BEAT, DRUMS, FIRST, SHAKES, STEPS, TUNE } from "./score";
 
 // Bongo Cat, cut out as a sticker, playing along with the song: one on the bongos, one on the
-// melody, which it sings too, and one on the tambourine. The cat is StrayRogue's drawing, and its
+// melody and one on the tambourine. All three sing it. The cat is StrayRogue's drawing, and its
 // pictures come from bongo.cat. tools/cats.py cuts them out, into public/cats.
 export type CatId = "drums" | "tune" | "shaker";
 
 // How large a frame of each cat's picture is. They are all drawn to one scale.
 export const FRAME: Record<CatId, { wide: number; high: number }> = {
-  drums: { wide: 457, high: 397 },
-  tune: { wide: 500, high: 423 },
-  shaker: { wide: 397, high: 323 },
+  drums: { wide: 468, high: 409 },
+  tune: { wide: 512, high: 435 },
+  shaker: { wide: 409, high: 335 },
 };
 
 // A picture holds eight frames: 1 for the left paw down, 2 for the right paw down, 4 for singing.
@@ -34,18 +34,18 @@ function paw(bit: number, steps: number[]): Part {
   return { bit, from, to: from.map((at, i) => at + Math.min(DOWN, ((from[i + 1] ?? Infinity) - at) * 0.6)) };
 }
 
+// The melody, sung: the mouth is open for as long as a note is held, nearly.
+const SONG: Part = {
+  bit: SINGING,
+  from: TUNE.map(([step]) => when(step)),
+  to: TUNE.map(([step, held]) => when(step + held) - Math.min(0.07, (held * BEAT) / STEPS / 2)),
+};
+
 const PARTS: Record<CatId, Part[]> = {
-  drums: [LEFT, RIGHT].map((bit) => paw(bit, DRUMS.filter((hit) => hit[1] === bit).map(([step]) => step))),
-  // The paws take the notes in turn, and the mouth is open for as long as a note is held, nearly.
-  tune: [
-    ...[LEFT, RIGHT].map((bit, turn) => paw(bit, TUNE.filter((_, i) => i % 2 === turn).map(([step]) => step))),
-    {
-      bit: SINGING,
-      from: TUNE.map(([step]) => when(step)),
-      to: TUNE.map(([step, held]) => when(step + held) - Math.min(0.07, (held * BEAT) / STEPS / 2)),
-    },
-  ],
-  shaker: [paw(RIGHT, SHAKES)],
+  drums: [SONG, ...[LEFT, RIGHT].map((bit) => paw(bit, DRUMS.filter((hit) => hit[1] === bit).map(([step]) => step)))],
+  // The paws take the notes in turn.
+  tune: [SONG, ...[LEFT, RIGHT].map((bit, turn) => paw(bit, TUNE.filter((_, i) => i % 2 === turn).map(([step]) => step)))],
+  shaker: [SONG, paw(RIGHT, SHAKES)],
 };
 
 // The frame a cat is on, that far into the song.
