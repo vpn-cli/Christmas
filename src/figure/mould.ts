@@ -186,10 +186,39 @@ export function mould(field: Field, near: Field, [min, max]: [min: Point, max: P
     colors.push(color.r, color.g, color.b);
   }
 
+  // A crease runs across the grid as it likes, so its color is evened out between neighbours: a soft line,
+  // and not a row of dark and light points.
+  const skin = positions.length / 3;
+  const shade = Float32Array.from(colors);
+  const total = new Float32Array(skin * 3);
+  const among = new Uint16Array(skin);
+  for (let pass = 0; pass < 2; pass++) {
+    total.fill(0);
+    among.fill(0);
+    for (let i = 0; i < indices.length; i += 3) {
+      for (let corner = 0; corner < 3; corner++) {
+        const a = indices[i + corner];
+        const b = indices[i + ((corner + 1) % 3)];
+        for (let channel = 0; channel < 3; channel++) {
+          total[a * 3 + channel] += shade[b * 3 + channel];
+          total[b * 3 + channel] += shade[a * 3 + channel];
+        }
+        among[a]++;
+        among[b]++;
+      }
+    }
+    for (let i = 0; i < skin; i++) {
+      if (!among[i]) continue;
+      for (let channel = 0; channel < 3; channel++) {
+        shade[i * 3 + channel] = (shade[i * 3 + channel] + total[i * 3 + channel] / among[i]) / 2;
+      }
+    }
+  }
+
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(shade, 3));
   geometry.setIndex(indices);
   return geometry;
 }
