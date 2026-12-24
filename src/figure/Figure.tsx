@@ -129,20 +129,22 @@ export function Figure({
   );
 
   // A clip in the hair. Where it goes is found by looking in at the hair from the front and one
-  // side: it lies on the hair there, facing out, a little askew.
+  // side, above the temple: it sits on the hair there, turned most of the way to the front so it
+  // is seen whole, and a little askew.
   const pin = useMemo(() => {
     if (!look.clip || !hair.locks) return null;
     const { side } = look.clip;
-    const way = new THREE.Vector3(side * 0.6, 0.52, 0.6).normalize();
+    const way = new THREE.Vector3(side * 0.56, 0.4, 0.73).normalize();
     const middle = new THREE.Vector3(0, 0.3, 0);
     const probe = new THREE.Mesh(hair.locks, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     const ray = new THREE.Raycaster(middle.clone().addScaledVector(way, 4), way.clone().negate());
     const hit = ray.intersectObject(probe)[0];
     probe.material.dispose();
-    const at = (hit ? hit.point.clone() : middle.clone().addScaledVector(way, 1)).addScaledVector(way, 0.04);
+    const at = (hit ? hit.point.clone() : middle.clone().addScaledVector(way, 1)).addScaledVector(way, 0.07);
+    const facing = way.clone().add(new THREE.Vector3(0, 0.05, 1.1)).normalize();
     const turn = new THREE.Quaternion()
-      .setFromRotationMatrix(new THREE.Matrix4().lookAt(way, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)))
-      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * -0.2));
+      .setFromRotationMatrix(new THREE.Matrix4().lookAt(facing, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * -0.22));
     return { at, turn };
   }, [look, hair]);
   // Its picture, and how tall that is for its width.
@@ -331,7 +333,7 @@ export function Figure({
 
             {/* The clip in the hair: the picture as it is, cut to its own outline */}
             {pin && clip && (
-              <mesh castShadow position={pin.at} quaternion={pin.turn} scale={[0.62, 0.62 * clip.tall, 1]}>
+              <mesh castShadow position={pin.at} quaternion={pin.turn} scale={[0.92, 0.92 * clip.tall, 1]}>
                 <planeGeometry />
                 <meshStandardMaterial map={clip.map} alphaTest={0.5} roughness={0.4} side={THREE.DoubleSide} />
               </mesh>
