@@ -242,3 +242,95 @@ function Limb({ d, width, color }: { d: string; width: number; color: string }) 
 }
 
 const outline = { stroke: INK, strokeWidth: LINE, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+
+function Legs({ look, stance }: { look: Look; stance: Stance }) {
+  const { bottoms } = look;
+  const shorts = bottoms.kind === "shorts";
+  const skirt = bottoms.kind === "skirt";
+  return (
+    <>
+      {stance.legs.map(([knee, foot], index) => {
+        const leg = split(HIPS[index], knee, foot, 0.44);
+        const whole = bow(HIPS[index], knee, foot);
+        // The shoe points the way the shin does.
+        const lean = (Math.atan2(foot[1] - knee[1], foot[0] - knee[0]) * 180) / Math.PI - 90;
+        const shoe = (
+          <g transform={`translate(${n(foot[0])} ${n(foot[1])}) rotate(${n(lean * 0.6)})`}>
+            <ellipse cx={index ? 3 : -3} cy={3} rx={12.5} ry={8} fill={look.shoes.upper} {...outline} />
+            <path d={`M${index ? -6 : -12} 7h18`} stroke={INK} strokeWidth={2} strokeLinecap="round" opacity={0.35} />
+          </g>
+        );
+        // Oversized jeans are wide all the way down, and sit on top of the shoes. The wash is
+        // paler down the front, and the cloth folds above the hem.
+        if (bottoms.baggy) {
+          return (
+            <g key={index}>
+              {shoe}
+              <Limb d={split(HIPS[index], knee, foot, 0.86).start} width={25} color={bottoms.color} />
+              <path
+                d={part(HIPS[index], knee, foot, 0.2, 0.62)}
+                fill="none"
+                stroke="#fff"
+                strokeWidth={8}
+                strokeLinecap="round"
+                opacity={0.26}
+              />
+              <path
+                d={part(HIPS[index], knee, foot, 0.74, 0.76)}
+                fill="none"
+                stroke={INK}
+                strokeWidth={15}
+                strokeDasharray="1.6 400"
+                opacity={0.3}
+              />
+            </g>
+          );
+        }
+        return (
+          <g key={index}>
+            <Limb d={whole} width={14} color={shorts || skirt ? look.skin : bottoms.color} />
+            {shorts && <Limb d={leg.start} width={17} color={bottoms.color} />}
+            {/* Stockings to above the knee, banded at the top */}
+            {skirt && bottoms.stockings && (
+              <>
+                <path d={part(HIPS[index], knee, foot, 0.58, 1)} fill="none" stroke={bottoms.stockings.color} strokeWidth={14} strokeLinecap="round" />
+                <path
+                  d={part(HIPS[index], knee, foot, 0.56, 1)}
+                  fill="none"
+                  stroke={bottoms.stockings.band}
+                  strokeWidth={14}
+                  strokeDasharray="3.2 400"
+                />
+              </>
+            )}
+            {shoe}
+          </g>
+        );
+      })}
+      {skirt ? (
+        // A short pleated skirt, flaring out from under the jumper.
+        <>
+          <path
+            d="M-24-6L-38 9Q-28 16-18.5 11.5Q-9.5 17 0 12.5Q9.5 17 18.5 11.5Q28 16 38 9L24-6Z"
+            fill={bottoms.color}
+            {...outline}
+          />
+          {bottoms.stripe && (
+            <path
+              d="M-34.6 5.2Q-27 11.2-18.5 7.2Q-9.5 12.4 0 8.2Q9.5 12.4 18.5 7.2Q27 11.2 34.6 5.2"
+              fill="none"
+              stroke={bottoms.stripe}
+              strokeWidth={2.4}
+              strokeLinecap="round"
+            />
+          )}
+          <path d="M-11-3L-18.5 11M0-3V12M11-3L18.5 11" stroke={INK} strokeWidth={1.6} strokeLinecap="round" opacity={0.28} />
+        </>
+      ) : bottoms.baggy ? (
+        <rect x={-31} y={-4} width={62} height={18} rx={7} fill={bottoms.color} {...outline} />
+      ) : (
+        <rect x={-25} y={-4} width={50} height={15} rx={7} fill={bottoms.color} {...outline} />
+      )}
+    </>
+  );
+}
