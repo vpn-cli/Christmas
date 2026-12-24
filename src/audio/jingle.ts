@@ -222,11 +222,6 @@ function ready() {
   return context;
 }
 
-// Makes the sound ready in answer to a tap, so that the tune may start a little later without one.
-export function wakeTune() {
-  void ready()?.resume();
-}
-
 // Starts the tune from the top. Browsers only allow this in answer to a tap or a key.
 export function startTune() {
   const audio = ready();
