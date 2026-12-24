@@ -277,3 +277,67 @@ function draw(country: Country, size: number) {
 
   return ctx.getImageData(0, 0, size, size);
 }
+
+// Lays the countries onto the planet's map. Across the map is round the planet, and down it is from
+// the planet's right side to its left, as it is painted.
+export function layCountries(ctx: CanvasRenderingContext2D) {
+  const { width, height } = ctx.canvas;
+  const whole = ctx.getImageData(0, 0, width, height);
+  const data = whole.data;
+
+  for (const country of COUNTRIES) {
+    const size = 640;
+    const picture = draw(country, size).data;
+    const { out, east, north } = frame(country.at);
+    const half = country.reach * DEG;
+    // Nothing of the picture is further from its middle than its corners.
+    const least = Math.cos(half * Math.SQRT2);
+
+    for (let row = 0; row < height; row++) {
+      const polar = ((row + 0.5) / height) * Math.PI;
+      const x = Math.cos(polar);
+      const ring = Math.sin(polar);
+      for (let column = 0; column < width; column++) {
+        const round = ((column + 0.5) / width) * Math.PI * 2;
+        const y = ring * Math.cos(round);
+        const z = ring * Math.sin(round);
+        const near = out.x * x + out.y * y + out.z * z;
+        if (near < least) continue;
+        // How far this point is from the country's middle over the ground, east and north.
+        const eastward = east.x * x + east.y * y + east.z * z;
+        const northward = north.x * x + north.y * y + north.z * z;
+        const sine = Math.hypot(eastward, northward);
+        const stretch = sine > 1e-9 ? Math.acos(Math.min(1, near)) / sine : 1;
+        const across = eastward * stretch;
+        const up = northward * stretch;
+        if (Math.abs(across) >= half || Math.abs(up) >= half) continue;
+
+        // The picture's colour here, blended between its four nearest points.
+        const px = Math.min(size - 1.001, Math.max(0, (0.5 + across / (2 * half)) * size - 0.5));
+        const py = Math.min(size - 1.001, Math.max(0, (0.5 - up / (2 * half)) * size - 0.5));
+        const left = Math.floor(px);
+        const top = Math.floor(py);
+        const fx = px - left;
+        const fy = py - top;
+        let red = 0;
+        let green = 0;
+        let blue = 0;
+        let cover = 0;
+        for (let corner = 0; corner < 4; corner++) {
+          const at = ((top + (corner >> 1)) * size + left + (corner & 1)) * 4;
+          const weight = (corner & 1 ? fx : 1 - fx) * (corner >> 1 ? fy : 1 - fy) * (picture[at + 3] / 255);
+          red += picture[at] * weight;
+          green += picture[at + 1] * weight;
+          blue += picture[at + 2] * weight;
+          cover += weight;
+        }
+        if (cover < 0.004) continue;
+        const index = (row * width + column) * 4;
+        data[index] = red + data[index] * (1 - cover);
+        data[index + 1] = green + data[index + 1] * (1 - cover);
+        data[index + 2] = blue + data[index + 2] * (1 - cover);
+      }
+    }
+  }
+  ctx.putImageData(whole, 0, 0);
+}
