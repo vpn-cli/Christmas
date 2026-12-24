@@ -752,12 +752,12 @@ function Head({ look, face }: { look: Look; face: Face }) {
       {look.clip && (
         <image
           href={look.clip.image}
-          x={look.clip.side * 31 - 13}
-          y={-52}
-          width={26}
-          height={22}
+          x={look.clip.side * 29 - 19}
+          y={-59}
+          width={38}
+          height={32}
           preserveAspectRatio="xMidYMid meet"
-          transform={`rotate(${look.clip.side * 14} ${look.clip.side * 31} -41)`}
+          transform={`rotate(${look.clip.side * 14} ${look.clip.side * 29} -43)`}
         />
       )}
     </>
