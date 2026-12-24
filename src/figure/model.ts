@@ -1148,3 +1148,28 @@ export function buildHair(kit: Kit, spec: HairSpec, skin: string, deep: string):
 
 // The height of the hips, where the legs swing from.
 export const HIP = -2.75;
+
+// The portfolio figure's curls.
+export const VIPIN_CURLS: Curls = {
+  style: "curls",
+  seed: 47,
+  reach: [
+    [0, 1.15],
+    [0.5, 1.18],
+    [0.9, 1.4],
+    [1.25, 1.53],
+    [1.57, 1.47],
+    [2, 1.58],
+    [2.5, 1.83],
+    [Math.PI, 1.83],
+  ],
+  edge: [
+    [0, 0.24],
+    [0.6, 0.26],
+    [1, 0.3],
+    [1.57, 0.32],
+    [Math.PI, 0.3],
+  ],
+  top: 0.48,
+  wide: 0.178,
+};
