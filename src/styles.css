@@ -200,3 +200,41 @@ button {
   letter-spacing: 0.01em;
   color: rgb(255 243 220 / 0.86);
 }
+
+/* On a wide screen the greeting stands on the left, and the scene has the rest. */
+@media (min-aspect-ratio: 5/4) {
+  .wish {
+    top: 50%;
+    left: 5vw;
+    right: auto;
+    width: 34vw;
+    padding: 0;
+    translate: 0 -50%;
+    text-align: left;
+  }
+
+  .wish h1 {
+    font-size: min(6.3vw, 14.6vh);
+    line-height: 0.98;
+  }
+
+  .wish h1 .word {
+    display: block;
+    width: max-content;
+    margin-left: 0;
+  }
+
+  .wish__names {
+    margin-top: 2.4vh;
+    font-size: min(3vw, 6.8vh);
+  }
+
+  .wish__from {
+    margin-top: 0.4vh;
+    font-size: min(1.25vw, 2.8vh);
+  }
+
+  .hint {
+    left: 26%;
+  }
+}
