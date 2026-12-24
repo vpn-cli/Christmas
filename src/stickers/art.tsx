@@ -153,3 +153,42 @@ function Stocking() {
     </>
   );
 }
+
+function Snowflake() {
+  return (
+    <>
+      <circle cx="50" cy="50" r="35" fill={GREEN} />
+      <g fill="none" stroke={CREAM} strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round">
+        {[0, 60, 120, 180, 240, 300].map((turn) => (
+          <path key={turn} d="M50 50V25M50 34l-6-6M50 34l6-6" transform={`rotate(${turn} 50 50)`} />
+        ))}
+      </g>
+    </>
+  );
+}
+
+function Present() {
+  return (
+    <>
+      <rect x="24" y="44" width="52" height="42" rx="5" fill={GOLD} />
+      <rect x="20" y="34" width="60" height="15" rx="5" fill="#f8cb62" />
+      <rect x="44" y="34" width="12" height="52" fill={RED} />
+      <ellipse cx="39" cy="26" rx="11" ry="7.5" transform="rotate(-18 39 26)" fill={RED} />
+      <ellipse cx="61" cy="26" rx="11" ry="7.5" transform="rotate(18 61 26)" fill={RED} />
+      <circle cx="50" cy="30" r="5.5" fill={DEEP} />
+    </>
+  );
+}
+
+function Bell() {
+  return (
+    <>
+      <circle cx="50" cy="80" r="6.5" fill={AMBER} />
+      <path d="M50 24c-14 0-20 12-20 26 0 10-4 16-8 20h56c-4-4-8-10-8-20 0-14-6-26-20-26z" fill={GOLD} />
+      <rect x="19" y="66" width="62" height="9" rx="4.5" fill={AMBER} />
+      <ellipse cx="40" cy="20" rx="10.5" ry="7" transform="rotate(-18 40 20)" fill={RED} />
+      <ellipse cx="60" cy="20" rx="10.5" ry="7" transform="rotate(18 60 20)" fill={RED} />
+      <circle cx="50" cy="23" r="5" fill={DEEP} />
+    </>
+  );
+}
