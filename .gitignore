@@ -1,6 +1,7 @@
 node_modules
 dist
 .taste-skill
+.vercel
 *.log
 
 # Sticker pictures copied from the Spotify project. They stay on this laptop.
