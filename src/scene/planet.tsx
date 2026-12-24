@@ -48,3 +48,36 @@ const FEATURES: Feature[] = [
 const KHARAGPUR = placeOf(INDIA, [87.3, 22.35]);
 const FUJI = placeOf(JAPAN, [138.73, 35.36]);
 const HONSHU = placeOf(JAPAN, [133.3, 34.95]);
+
+// Smooth noise in space: a lattice of random values, blended between its points.
+function lattice(x: number, y: number, z: number) {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function noise(x: number, y: number, z: number) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fy = y - iy;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const uz = fz * fz * (3 - 2 * fz);
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  return mix(
+    mix(
+      mix(lattice(ix, iy, iz), lattice(ix + 1, iy, iz), ux),
+      mix(lattice(ix, iy + 1, iz), lattice(ix + 1, iy + 1, iz), ux),
+      uy
+    ),
+    mix(
+      mix(lattice(ix, iy, iz + 1), lattice(ix + 1, iy, iz + 1), ux),
+      mix(lattice(ix, iy + 1, iz + 1), lattice(ix + 1, iy + 1, iz + 1), ux),
+      uy
+    ),
+    uz
+  );
+}
+const rough = (x: number, y: number, z: number) =>
+  noise(x, y, z) * 0.55 + noise(x * 2.1, y * 2.1, z * 2.1) * 0.3 + noise(x * 4.3, y * 4.3, z * 4.3) * 0.15;
