@@ -209,3 +209,36 @@ function twist(): Drawing {
     extras: "stars",
   };
 }
+
+const DRAWINGS = [ready(), up(), twist()];
+export const FRAMES = DRAWINGS.length;
+
+const n = (value: number) => Number(value.toFixed(1));
+const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+// A limb: a curve from one joint to the next but one, pulled toward the joint between.
+const bow = (a: Point, b: Point, c: Point) => `M${n(a[0])} ${n(a[1])}Q${n(b[0])} ${n(b[1])} ${n(c[0])} ${n(c[1])}`;
+// The first part of such a curve, and the rest of it.
+function split(a: Point, b: Point, c: Point, t: number) {
+  const first = mix(a, b, t);
+  const second = mix(b, c, t);
+  const at = mix(first, second, t);
+  return { start: bow(a, first, at), end: bow(at, second, c), at };
+}
+
+// A stretch of such a curve, between two points along it.
+function part(a: Point, b: Point, c: Point, from: number, to: number) {
+  const point = (t: number) => mix(mix(a, b, t), mix(b, c, t), t);
+  return bow(point(from), mix(mix(a, b, from), mix(b, c, from), to), point(to));
+}
+
+// A limb with its outline: the same line drawn twice, the wider one in ink underneath.
+function Limb({ d, width, color }: { d: string; width: number; color: string }) {
+  return (
+    <>
+      <path d={d} fill="none" stroke={INK} strokeWidth={width + LINE * 2} strokeLinecap="round" />
+      <path d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" />
+    </>
+  );
+}
+
+const outline = { stroke: INK, strokeWidth: LINE, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
