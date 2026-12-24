@@ -18,3 +18,30 @@ function kept() {
     return LETTER.body;
   }
 }
+
+// Which drawing of the sticker to show. It keeps time with the tune, or with the clock while the
+// tune is off, and holds the jump when movement is turned down.
+function useDrawing(still: boolean) {
+  const [step, setStep] = useState(1);
+
+  useEffect(() => {
+    if (still) {
+      setStep(1);
+      return;
+    }
+    let request = 0;
+    let last = -1;
+    const tick = () => {
+      const count = Math.floor(beatNow() ?? performance.now() / 1000 / BEAT);
+      if (count !== last) {
+        last = count;
+        setStep(((count % ORDER.length) + ORDER.length) % ORDER.length);
+      }
+      request = requestAnimationFrame(tick);
+    };
+    request = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(request);
+  }, [still]);
+
+  return ORDER[step];
+}
