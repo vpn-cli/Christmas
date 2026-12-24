@@ -1,5 +1,5 @@
-import { ARNANA_HAIR, NPC_HAIR, VIPIN_CURLS, type HairSpec } from "./model";
 import type { Knit, Motif } from "./cloth";
+import { ARNANA_HAIR, NPC_HAIR, VIPIN_CURLS, type HairSpec } from "./hair";
 
 // What makes each figure that person: colouring, hair, and what they are wearing for Christmas.
 export type Look = {

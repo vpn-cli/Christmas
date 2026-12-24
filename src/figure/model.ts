@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModifier.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { sculpt, seeded, shell, strand, type Bump, type Section } from "./sculpt";
+import type { Curls, HairSpec, Smooth, Table } from "./hair";
+import { EYE_X, EYE_Y, STRONG } from "./measures";
+import { facets, sculpt, seeded, shell, strand, type Bump, type Section } from "./sculpt";
 
 // The figures' shapes, worked out in code. The body and face are shared by everyone; the hair is
 // built for each person. Grown from the figure on the portfolio's home page.
@@ -80,18 +82,9 @@ const SOLE: Section[] = [
   [0, 0.274, 0.568, 0.274, 2.6],
 ];
 
-// Where the soles stand.
-export const FLOOR = -3.98;
-
-export const EYE_X = 0.44;
-export const EYE_Y = 0.08;
-
 // The top of the head, set a little back, and its middle.
 const CROWN = v(0.05, 1, -0.15).normalize();
 const HEAD_CENTRE = v(0, 0.2, -0.04);
-
-// Tables that run around the head, from straight ahead (0) to the back (π).
-export type Table = [facing: number, value: number][];
 
 function read(table: Table, facing: number) {
   for (let i = 1; i < table.length; i++) {
@@ -119,62 +112,8 @@ const onScalp = (direction: THREE.Vector3, lift: number) =>
 // A turn around the head, as an angle from straight ahead.
 const facing = (turn: number) => Math.acos(THREE.MathUtils.clamp(Math.sin(turn), -1, 1));
 
-// Chunky curls: rows of fat hooked locks over a dark mass.
-export type Curls = {
-  style: "curls";
-  seed: number;
-  // How far down the hair comes, as an angle from the crown.
-  reach: Table;
-  // How far it hangs below the head from there, straight down. Short curls have none.
-  hang?: Table;
-  // How far it stands off the head at its lower edge, and on top.
-  edge: Table;
-  top: number;
-  // Half the width of a lock.
-  wide: number;
-  // Looser curls: how far a lock turns in all (at least, and how much more at most), how early
-  // along itself it starts to turn (lower is earlier), and how far down the head one lock runs.
-  loose?: { turn: [least: number, more: number]; bend: number; long: number };
-  // A parting down the middle of the front: how firmly the locks there fall away from it.
-  part?: number;
-  // Hair that comes down over the ears hides them.
-  overEars?: boolean;
-};
-
-// Smooth hair: one soft shell over the head, cut to a hairline, which can hang below it.
-export type Smooth = {
-  style: "smooth";
-  // How far down the head the hair lies against it, as an angle from the crown.
-  reach: Table;
-  // How far it hangs below that, straight down. Short hair has none.
-  hang?: Table;
-  // How far it stands off the head on top, and at its edge.
-  top: number;
-  edge: number;
-  // How much it lifts at the front.
-  quiff?: number;
-  // How deep a parting runs down the middle of the front.
-  part?: number;
-  // How many strands show around the head, and how deeply they are marked.
-  strands?: number;
-  grain: number;
-  // Wavy hair: how far a strand sways from side to side as it runs, and how often; how far the
-  // waves stand in and out of the hair, how uneven its ends are, and how much more it all shows
-  // by the ends, where wavy hair breaks into loose curls.
-  wave?: { sway: number; rate: number; body?: number; ragged?: number; curl?: number };
-  // How the ends finish: turned in toward the neck, or (below zero) flicked out.
-  ends?: number;
-  // Hair that comes down over the ears hides them.
-  overEars?: boolean;
-};
-
-// A bare head, for a figure that is still a blank.
-export type Bare = { style: "bare" };
-
-export type HairSpec = Curls | Smooth | Bare;
-
 // One curl: a fat round lock swept along a path, rounded at the root and drawn out to a point.
-function lockOf(points: THREE.Vector3[], half: (t: number) => number, steps = 44, sides = 10) {
+function lockOf(points: THREE.Vector3[], half: (t: number) => number, steps: number, sides: number) {
   const curve = new THREE.CatmullRomCurve3(points);
   const positions: number[] = [];
   const indices: number[] = [];
@@ -266,7 +205,7 @@ function buildCurls(spec: Curls) {
       const turn = ((i + random() * 0.5) / count) * Math.PI * 2;
       if (polar > reachAt(turn) + hangAt(turn) - 0.17) continue;
       const radius = 0.22;
-      const ball = new THREE.SphereGeometry(radius, 14, 10);
+      const ball = new THREE.SphereGeometry(radius, facets(12, 8), facets(8, 5));
       const centre = place(polar, turn, fullness(polar, turn) - 0.1 - radius);
       ball.translate(centre.x, centre.y, centre.z);
       mass.push(ball);
@@ -320,8 +259,8 @@ function buildCurls(spec: Curls) {
             const point = Math.pow(1 - t, 0.5);
             return wide * Math.max(0.03, root * point);
           },
-          36,
-          9
+          facets(36, 18),
+          facets(10, 6)
         )
       );
     }
@@ -561,7 +500,7 @@ function buildLens() {
 }
 
 // For shapes that should read as painted on.
-const FLAT_EDGE = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 48 };
+const FLAT_EDGE = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 1, curveSegments: 20 };
 
 // An open smile: corners at the top, the upper line dipping between them, and a full lower curve.
 function smileShape(width: number, top: number, drop: number, depth: number) {
@@ -582,7 +521,7 @@ function oval(x: number, y: number, width: number, height: number) {
 type Surface = (x: number, y: number) => number;
 
 // Cuts a shape's flat faces into small pieces, so that it can bend.
-const fine = new TessellateModifier(0.045, 12);
+const fine = new TessellateModifier(0.06, 10);
 
 // Presses a flat shape onto a curved surface, such as the face.
 function pressed(shape: THREE.Shape, surface: Surface, depth: number, lift: number, edge = FLAT_EDGE) {
@@ -692,7 +631,7 @@ function buildBlush(surface: Surface) {
 
 // A round form turned from its outline, which runs from bottom to top.
 const turned = (points: [number, number][], around = 48) =>
-  new THREE.LatheGeometry(new THREE.SplineCurve(points.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(72), around);
+  new THREE.LatheGeometry(new THREE.SplineCurve(points.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(facets(72, 28)), facets(around, 20));
 
 // Makes a smooth form look like wool or fur: every point is pushed out a little, unevenly.
 function fluffed(geometry: THREE.BufferGeometry, amount: number, grain: number) {
@@ -729,9 +668,6 @@ function buildHat() {
     bobbleAt: [0.9, 0.38, 0.12] as [number, number, number],
   };
 }
-
-// How much further apart the shoulders of someone well built are.
-export const STRONG = 1.13;
 
 // The muscles of the chest, which show through what is worn over them.
 const CHEST: Bump[] = [-1, 1].map((side) => ({ x: side * 0.31, y: -1.46, size: 0.24, push: 0.05 }));
@@ -1145,97 +1081,3 @@ export function buildHair(kit: Kit, spec: HairSpec, skin: string, deep: string):
     overEars: spec.overEars ?? false,
   };
 }
-
-// The height of the hips, where the legs swing from.
-export const HIP = -2.75;
-
-// The portfolio figure's curls.
-export const VIPIN_CURLS: Curls = {
-  style: "curls",
-  seed: 47,
-  reach: [
-    [0, 1.15],
-    [0.5, 1.18],
-    [0.9, 1.4],
-    [1.25, 1.53],
-    [1.57, 1.47],
-    [2, 1.58],
-    [2.5, 1.83],
-    [Math.PI, 1.83],
-  ],
-  edge: [
-    [0, 0.24],
-    [0.6, 0.26],
-    [1, 0.3],
-    [1.57, 0.32],
-    [Math.PI, 0.3],
-  ],
-  top: 0.48,
-  wide: 0.178,
-};
-
-// Arnana's hair, from her photos: very long, parted in the middle with no fringe, smooth over the
-// head and breaking into loose waves and curls lower down, where it is at its fullest.
-export const ARNANA_HAIR: Smooth = {
-  style: "smooth",
-  reach: [
-    [0, 1],
-    [0.3, 1.08],
-    [0.55, 1.34],
-    [0.8, 1.52],
-    [1.05, 1.56],
-    [Math.PI, 1.56],
-  ],
-  hang: [
-    [0, 0],
-    [0.5, 0],
-    [0.8, 0.55],
-    [1.05, 1.32],
-    [1.7, 1.45],
-    [2.3, 1.9],
-    [Math.PI, 2],
-  ],
-  top: 0.2,
-  edge: 0.15,
-  part: 0.06,
-  strands: 20,
-  grain: 0.024,
-  wave: { sway: 1.9, rate: 3.6, body: 0.06, ragged: 0.16, curl: 1.3 },
-  ends: -0.14,
-  overEars: true,
-};
-
-// NPC's hair, from his photos: a thick mop of loose, tousled curls, parted in the middle so the
-// forehead shows, standing well off the head and coming down over the ears.
-export const NPC_HAIR: Curls = {
-  style: "curls",
-  seed: 23,
-  reach: [
-    [0, 0.9],
-    [0.35, 0.98],
-    [0.6, 1.2],
-    [0.8, 1.4],
-    [1.05, 1.5],
-    [Math.PI, 1.5],
-  ],
-  hang: [
-    [0, 0],
-    [0.8, 0],
-    [1.05, 0.2],
-    [1.3, 0.32],
-    [1.57, 0.36],
-    [Math.PI, 0.38],
-  ],
-  edge: [
-    [0, 0.22],
-    [0.6, 0.26],
-    [1, 0.31],
-    [1.57, 0.33],
-    [Math.PI, 0.3],
-  ],
-  top: 0.44,
-  wide: 0.172,
-  loose: { turn: [1.7, 1.5], bend: 2.2, long: 0.72 },
-  part: 0.9,
-  overEars: true,
-};

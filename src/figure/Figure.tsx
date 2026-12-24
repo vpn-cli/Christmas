@@ -3,7 +3,9 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Clay, LEG, RunContext, STRIDE, StillContext, springTo, type Arm } from "./kit";
 import { banded, denim, fade as buildFade, knit, rib, straw, stripes } from "./cloth";
-import { EYE_X, EYE_Y, FLOOR, HIP, STRONG, type Hair, type Kit } from "./model";
+import { EYE_X, EYE_Y, FLOOR, HIP, STRONG } from "./measures";
+import { Merged } from "./Merged";
+import type { Hair, Kit } from "./model";
 import type { Look } from "./people";
 
 // x, y, length and lean of each finger, then the thumb.
@@ -195,7 +197,7 @@ export function Figure({
   const shoulders = useRef<(THREE.Group | null)[]>([null, null]);
   const elbows = useRef<(THREE.Group | null)[]>([null, null]);
   const legs = useRef<(THREE.Group | null)[]>([null, null]);
-  const motion = useRef({ age: 0, frames: 0, pop: { value: 0, velocity: 0 }, waveUntil: 0, waving: 0 });
+  const motion = useRef({ age: 0, pop: { value: 0, velocity: 0 }, waveUntil: 0, waving: 0 });
 
   // A tap: a wave, for those with a hand free.
   useEffect(() => {
@@ -206,14 +208,6 @@ export function Figure({
     const m = motion.current;
     const node = root.current;
     if (!node) return;
-
-    // Drawn very small for its first frames, so everything is made ready while the cover is still shut.
-    if (m.frames < 3) {
-      m.frames++;
-      node.visible = true;
-      node.scale.setScalar(0.0001);
-      return;
-    }
 
     const dt = Math.min(delta, 1 / 30);
     if (shown && !still) m.age += dt;
@@ -320,42 +314,6 @@ export function Figure({
               </mesh>
             )}
 
-            {/* Earmuffs, over the hair */}
-            {look.muffs && (
-              <>
-                <mesh castShadow geometry={kit.muffs.band}>
-                  <Clay color={look.muffs.band} roughness={0.5} />
-                </mesh>
-                {SIDES.map((side) => (
-                  <mesh
-                    key={side}
-                    castShadow
-                    geometry={kit.muffs.pad}
-                    position={[side * 1.09, 0.04, -0.06]}
-                    scale={[0.62, 1, 1]}
-                  >
-                    <meshStandardMaterial color={look.muffs!.fur} roughness={1} />
-                  </mesh>
-                ))}
-                {/* A rabbit's ears on the band: one up, one a little further over */}
-                {look.muffs.ears &&
-                  SIDES.map((side) => (
-                    <group
-                      key={side}
-                      position={[side * 0.43, 1.9, -0.1]}
-                      rotation={[-0.08, 0, side * (side > 0 ? -0.5 : -0.2)]}
-                    >
-                      <mesh castShadow geometry={kit.muffs.ear} scale={[0.5, 1.3, 0.34]}>
-                        <meshStandardMaterial color={look.muffs!.fur} roughness={1} />
-                      </mesh>
-                      <mesh geometry={kit.muffs.ear} position={[0, 0.01, 0.07]} scale={[0.27, 0.98, 0.16]}>
-                        <meshStandardMaterial color={look.muffs!.ears} roughness={1} />
-                      </mesh>
-                    </group>
-                  ))}
-              </>
-            )}
-
             {/* The clip in the hair: the picture as it is, cut to its own outline */}
             {pin && clip && (
               <mesh castShadow position={pin.at} quaternion={pin.turn} scale={[CLIP.wide, CLIP.wide * clip.tall, 1]}>
@@ -364,256 +322,315 @@ export function Figure({
               </mesh>
             )}
 
-            {/* Round ears that stand out from the head */}
-            {!hair.overEars && SIDES.map((side) => (
-              <group key={side} position={[side * 0.92, 0.02, -0.06]} rotation={[0, side * 0.6, side * -0.06]}>
-                <mesh castShadow scale={[0.5, 1, 0.8]} material={skin}>
-                  <sphereGeometry args={[0.29, 28, 28]} />
-                </mesh>
-                <mesh position={[side * 0.05, -0.01, 0.08]} scale={[0.32, 0.62, 0.46]}>
-                  <sphereGeometry args={[0.29, 24, 24]} />
-                  <meshStandardMaterial color={look.skinDeep} roughness={0.7} />
-                </mesh>
-              </group>
-            ))}
-
             {/* Big round eyes. They close around their own middle to blink. */}
             <group ref={eyes} position={[0, EYE_Y, 0]}>
               <group position={[0, -EYE_Y, 0]}>
-                {SIDES.map((side) => (
-                  <group key={side} scale={[side, 1, 1]}>
-                    <mesh geometry={kit.eye.white}>
-                      <Clay color="#fbf8f2" roughness={0.35} clearcoat={0.4} />
-                    </mesh>
-                    <mesh geometry={kit.eye.iris}>
-                      <meshPhysicalMaterial vertexColors roughness={0.25} clearcoat={0.8} clearcoatRoughness={0.15} />
-                    </mesh>
-                    <mesh geometry={kit.eye.pupil}>
-                      <Clay color="#0c0706" roughness={0.25} clearcoat={0.8} />
-                    </mesh>
-                  </group>
-                ))}
+                <Merged exact>
+                  {SIDES.map((side) => (
+                    <group key={side} scale={[side, 1, 1]}>
+                      <mesh geometry={kit.eye.white}>
+                        <Clay color="#fbf8f2" roughness={0.35} clearcoat={0.4} />
+                      </mesh>
+                      <mesh geometry={kit.eye.iris}>
+                        <meshPhysicalMaterial vertexColors roughness={0.25} clearcoat={0.8} clearcoatRoughness={0.15} />
+                      </mesh>
+                      <mesh geometry={kit.eye.pupil}>
+                        <Clay color="#0c0706" roughness={0.25} clearcoat={0.8} />
+                      </mesh>
+                    </group>
+                  ))}
+                </Merged>
                 <mesh geometry={kit.glints}>
                   <meshBasicMaterial color="#ffffff" />
                 </mesh>
               </group>
             </group>
-            {SIDES.map((side) => (
-              <mesh key={side} geometry={kit.eye.lid} scale={[side, 1, 1]}>
-                <meshStandardMaterial color="#231612" roughness={0.6} side={THREE.DoubleSide} />
-              </mesh>
-            ))}
-            {look.lashes &&
-              SIDES.map((side) => (
-                <mesh key={side} geometry={kit.lashes} scale={[side, 1, 1]}>
+            {/* All the rest is one with the head, and is drawn as one. */}
+            <Merged exact>
+              {/* Earmuffs, over the hair */}
+              {look.muffs && (
+                <>
+                  <mesh castShadow geometry={kit.muffs.band}>
+                    <Clay color={look.muffs.band} roughness={0.5} />
+                  </mesh>
+                  {SIDES.map((side) => (
+                    <mesh
+                      key={side}
+                      castShadow
+                      geometry={kit.muffs.pad}
+                      position={[side * 1.09, 0.04, -0.06]}
+                      scale={[0.62, 1, 1]}
+                    >
+                      <meshStandardMaterial color={look.muffs!.fur} roughness={1} />
+                    </mesh>
+                  ))}
+                  {/* A rabbit's ears on the band: one up, one a little further over */}
+                  {look.muffs.ears &&
+                    SIDES.map((side) => (
+                      <group
+                        key={side}
+                        position={[side * 0.43, 1.9, -0.1]}
+                        rotation={[-0.08, 0, side * (side > 0 ? -0.5 : -0.2)]}
+                      >
+                        <mesh castShadow geometry={kit.muffs.ear} scale={[0.5, 1.3, 0.34]}>
+                          <meshStandardMaterial color={look.muffs!.fur} roughness={1} />
+                        </mesh>
+                        <mesh geometry={kit.muffs.ear} position={[0, 0.01, 0.07]} scale={[0.27, 0.98, 0.16]}>
+                          <meshStandardMaterial color={look.muffs!.ears} roughness={1} />
+                        </mesh>
+                      </group>
+                    ))}
+                </>
+              )}
+
+              {/* Round ears that stand out from the head */}
+              {!hair.overEars && SIDES.map((side) => (
+                <group key={side} position={[side * 0.92, 0.02, -0.06]} rotation={[0, side * 0.6, side * -0.06]}>
+                  <mesh castShadow scale={[0.5, 1, 0.8]} material={skin}>
+                    <sphereGeometry args={[0.29, 28, 28]} />
+                  </mesh>
+                  <mesh position={[side * 0.05, -0.01, 0.08]} scale={[0.32, 0.62, 0.46]}>
+                    <sphereGeometry args={[0.29, 24, 24]} />
+                    <meshStandardMaterial color={look.skinDeep} roughness={0.7} />
+                  </mesh>
+                </group>
+              ))}
+
+              {SIDES.map((side) => (
+                <mesh key={side} geometry={kit.eye.lid} scale={[side, 1, 1]}>
                   <meshStandardMaterial color="#231612" roughness={0.6} side={THREE.DoubleSide} />
                 </mesh>
               ))}
-            {SIDES.map((side) => (
-              <mesh key={side} geometry={kit.brow} scale={[side, 1, 1]}>
-                <meshStandardMaterial color={look.brow} roughness={0.75} side={THREE.DoubleSide} />
-              </mesh>
-            ))}
-
-            {/* A small round nose */}
-            <mesh position={[0, -0.13, kit.nose - 0.035]} scale={[1.15, 0.85, 0.8]} material={skin}>
-              <sphereGeometry args={[0.1, 28, 28]} />
-            </mesh>
-
-            {SIDES.map((side) => (
-              <mesh key={side} geometry={kit.blush} scale={[side, 1, 1]}>
-                <meshStandardMaterial
-                  color="#ec7f66"
-                  alphaMap={fade}
-                  transparent
-                  opacity={look.blush}
-                  roughness={0.7}
-                  depthWrite={false}
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-            ))}
-
-            {/* A wide, open smile, or a soft one with the lips together */}
-            {look.smile === "soft" ? (
-              <mesh geometry={kit.softSmile}>
-                <meshStandardMaterial color="#5b2620" roughness={0.6} side={THREE.DoubleSide} />
-              </mesh>
-            ) : (
-              <>
-                <mesh geometry={kit.mouth}>
-                  <Clay color="#74292a" roughness={0.6} clearcoat={0} />
+              {look.lashes &&
+                SIDES.map((side) => (
+                  <mesh key={side} geometry={kit.lashes} scale={[side, 1, 1]}>
+                    <meshStandardMaterial color="#231612" roughness={0.6} side={THREE.DoubleSide} />
+                  </mesh>
+                ))}
+              {SIDES.map((side) => (
+                <mesh key={side} geometry={kit.brow} scale={[side, 1, 1]}>
+                  <meshStandardMaterial color={look.brow} roughness={0.75} side={THREE.DoubleSide} />
                 </mesh>
-                <mesh geometry={kit.tongue}>
-                  <Clay color="#e58a80" roughness={0.45} />
-                </mesh>
-                <mesh geometry={kit.teeth}>
-                  <Clay color="#fffaf2" roughness={0.3} clearcoat={0.5} />
-                </mesh>
-              </>
-            )}
+              ))}
 
-            {/* A moustache, and a short beard: thin along the jaw, thick on the chin */}
-            {look.beard && (
-              <>
-                <mesh geometry={kit.beard.stubble}>
+              {/* A small round nose */}
+              <mesh position={[0, -0.13, kit.nose - 0.035]} scale={[1.15, 0.85, 0.8]} material={skin}>
+                <sphereGeometry args={[0.1, 28, 28]} />
+              </mesh>
+
+              {SIDES.map((side) => (
+                <mesh key={side} geometry={kit.blush} scale={[side, 1, 1]}>
                   <meshStandardMaterial
-                    color={look.brow}
-                    roughness={0.9}
+                    color="#ec7f66"
+                    alphaMap={fade}
                     transparent
-                    opacity={0.6}
+                    opacity={look.blush}
+                    roughness={0.7}
                     depthWrite={false}
                     side={THREE.DoubleSide}
+                    forceSinglePass
                   />
                 </mesh>
-                <mesh geometry={kit.beard.chin}>
-                  <meshStandardMaterial color={look.brow} roughness={0.85} side={THREE.DoubleSide} />
-                </mesh>
-              </>
-            )}
-            {look.moustache && (
-              <mesh geometry={kit.moustache}>
-                <meshStandardMaterial color={look.brow} roughness={0.8} side={THREE.DoubleSide} />
-              </mesh>
-            )}
+              ))}
 
-            {look.glasses && (
-              <>
-                {SIDES.map((side) => (
-                  <group
-                    key={side}
-                    position={[side * (EYE_X + 0.035), EYE_Y, kit.frameFront]}
-                    rotation={[0, side * 0.2, 0]}
-                    scale={[side * 1.08, 1.04, 1]}
-                  >
-                    <mesh
-                      castShadow
-                      geometry={
-                        look.glasses!.style === "soft" ? kit.frame : look.glasses!.style === "wire" ? kit.wireFrame : kit.roundFrame
-                      }
+              {/* A wide, open smile, or a soft one with the lips together */}
+              {look.smile === "soft" ? (
+                <mesh geometry={kit.softSmile}>
+                  <meshStandardMaterial color="#5b2620" roughness={0.6} side={THREE.DoubleSide} />
+                </mesh>
+              ) : (
+                <>
+                  <mesh geometry={kit.mouth}>
+                    <Clay color="#74292a" roughness={0.6} clearcoat={0} />
+                  </mesh>
+                  <mesh geometry={kit.tongue}>
+                    <Clay color="#e58a80" roughness={0.45} />
+                  </mesh>
+                  <mesh geometry={kit.teeth}>
+                    <Clay color="#fffaf2" roughness={0.3} clearcoat={0.5} />
+                  </mesh>
+                </>
+              )}
+
+              {/* A moustache, and a short beard: thin along the jaw, thick on the chin */}
+              {look.beard && (
+                <>
+                  <mesh geometry={kit.beard.stubble}>
+                    <meshStandardMaterial
+                      color={look.brow}
+                      roughness={0.9}
+                      transparent
+                      opacity={0.6}
+                      depthWrite={false}
+                      side={THREE.DoubleSide}
+                      forceSinglePass
+                    />
+                  </mesh>
+                  <mesh geometry={kit.beard.chin}>
+                    <meshStandardMaterial color={look.brow} roughness={0.85} side={THREE.DoubleSide} />
+                  </mesh>
+                </>
+              )}
+              {look.moustache && (
+                <mesh geometry={kit.moustache}>
+                  <meshStandardMaterial color={look.brow} roughness={0.8} side={THREE.DoubleSide} />
+                </mesh>
+              )}
+
+              {look.glasses && (
+                <>
+                  {SIDES.map((side) => (
+                    <group
+                      key={side}
+                      position={[side * (EYE_X + 0.035), EYE_Y, kit.frameFront]}
+                      rotation={[0, side * 0.2, 0]}
+                      scale={[side * 1.08, 1.04, 1]}
                     >
-                      <Clay color={look.glasses!.color} roughness={0.2} clearcoat={1} />
-                    </mesh>
-                    <mesh geometry={look.glasses!.style === "soft" ? kit.lens : kit.roundLens}>
-                      <meshPhysicalMaterial
-                        color="#ffffff"
-                        transparent
-                        opacity={0.07}
-                        roughness={0.04}
-                        clearcoat={1}
-                        depthWrite={false}
-                        side={THREE.DoubleSide}
-                      />
-                    </mesh>
-                  </group>
-                ))}
-                <mesh position={[0, EYE_Y + 0.1, kit.frameFront + 0.065]} rotation={[0, 0, Math.PI / 2]}>
-                  <capsuleGeometry args={[look.glasses.style === "wire" ? 0.014 : 0.026, 0.17, 8, 16]} />
-                  <Clay color={look.glasses.color} roughness={0.2} clearcoat={1} />
-                </mesh>
-                {/* Hair over the ears hides the arms of the glasses. */}
-                {!hair.overEars &&
-                  SIDES.map((side) => (
-                    <mesh key={side} geometry={kit.temple} scale={[side, 1, 1]}>
-                      <Clay color={look.glasses!.color} roughness={0.2} clearcoat={1} />
-                    </mesh>
+                      <mesh
+                        castShadow
+                        geometry={
+                          look.glasses!.style === "soft" ? kit.frame : look.glasses!.style === "wire" ? kit.wireFrame : kit.roundFrame
+                        }
+                      >
+                        <Clay color={look.glasses!.color} roughness={0.2} clearcoat={1} />
+                      </mesh>
+                      <mesh geometry={look.glasses!.style === "soft" ? kit.lens : kit.roundLens}>
+                        <meshPhysicalMaterial
+                          color="#ffffff"
+                          transparent
+                          opacity={0.07}
+                          roughness={0.04}
+                          clearcoat={1}
+                          depthWrite={false}
+                          side={THREE.DoubleSide}
+                          forceSinglePass
+                        />
+                      </mesh>
+                    </group>
                   ))}
-              </>
-            )}
+                  <mesh position={[0, EYE_Y + 0.1, kit.frameFront + 0.065]} rotation={[0, 0, Math.PI / 2]}>
+                    <capsuleGeometry args={[look.glasses.style === "wire" ? 0.014 : 0.026, 0.17, 8, 16]} />
+                    <Clay color={look.glasses.color} roughness={0.2} clearcoat={1} />
+                  </mesh>
+                  {/* Hair over the ears hides the arms of the glasses. */}
+                  {!hair.overEars &&
+                    SIDES.map((side) => (
+                      <mesh key={side} geometry={kit.temple} scale={[side, 1, 1]}>
+                        <Clay color={look.glasses!.color} roughness={0.2} clearcoat={1} />
+                      </mesh>
+                    ))}
+                </>
+              )}
 
-            {/* A small Father Christmas hat, perched to one side of the hair */}
-            {hat && (
-              <group
-                position={[hat.side * 0.34, hair.crown + 0.1, 0.1]}
-                rotation={[0.1, 0, -hat.side * 0.34]}
-                scale={[hat.side, 1, 1]}
-              >
-                <mesh castShadow geometry={kit.hat.cap}>
-                  <meshStandardMaterial color={hat.cap} roughness={0.9} side={THREE.DoubleSide} />
-                </mesh>
-                <mesh castShadow geometry={kit.hat.band}>
-                  <meshStandardMaterial color={hat.fur} roughness={1} />
-                </mesh>
-                <mesh castShadow geometry={kit.hat.bobble} position={kit.hat.bobbleAt}>
-                  <meshStandardMaterial color={hat.fur} roughness={1} />
-                </mesh>
-              </group>
-            )}
+              {/* A small Father Christmas hat, perched to one side of the hair */}
+              {hat && (
+                <group
+                  position={[hat.side * 0.34, hair.crown + 0.1, 0.1]}
+                  rotation={[0.1, 0, -hat.side * 0.34]}
+                  scale={[hat.side, 1, 1]}
+                >
+                  <mesh castShadow geometry={kit.hat.cap}>
+                    <meshStandardMaterial color={hat.cap} roughness={0.9} side={THREE.DoubleSide} />
+                  </mesh>
+                  <mesh castShadow geometry={kit.hat.band}>
+                    <meshStandardMaterial color={hat.fur} roughness={1} />
+                  </mesh>
+                  <mesh castShadow geometry={kit.hat.bobble} position={kit.hat.bobbleAt}>
+                    <meshStandardMaterial color={hat.fur} roughness={1} />
+                  </mesh>
+                </group>
+              )}
 
-            {/* A straw hat with a ribbon round it, set on top of the hair and tipped back a little */}
-            {look.strawHat && cloth.straw && (
-              <group position={[0, hair.crown - 0.36, -0.08]} rotation={[-0.2, 0, 0.06]} scale={1.13}>
-                <mesh castShadow receiveShadow geometry={kit.strawHat.hat} material={cloth.straw} />
-                <mesh geometry={kit.strawHat.band}>
-                  <meshStandardMaterial color={look.strawHat.band} roughness={0.7} side={THREE.DoubleSide} />
-                </mesh>
-              </group>
-            )}
+              {/* A straw hat with a ribbon round it, set on top of the hair and tipped back a little */}
+              {look.strawHat && cloth.straw && (
+                <group position={[0, hair.crown - 0.36, -0.08]} rotation={[-0.2, 0, 0.06]} scale={1.13}>
+                  <mesh castShadow receiveShadow geometry={kit.strawHat.hat} material={cloth.straw} />
+                  <mesh geometry={kit.strawHat.band}>
+                    <meshStandardMaterial color={look.strawHat.band} roughness={0.7} side={THREE.DoubleSide} />
+                  </mesh>
+                </group>
+              )}
+            </Merged>
           </group>
         </group>
 
-        <mesh receiveShadow geometry={kit.neck} position={[0, -0.72, -0.04]} material={skin} />
+        {/* The body, with everything worn on it */}
+        <Merged exact>
+          <mesh receiveShadow geometry={kit.neck} position={[0, -0.72, -0.04]} material={skin} />
 
-        {/* A Christmas jumper, with a ribbed neck and hem */}
-        <mesh castShadow receiveShadow geometry={short ? kit.shortJumper : torso.jumper} material={cloth.body} />
-        <mesh castShadow geometry={short ? kit.shortHem : torso.hem} material={cloth.hem} />
+          {/* A Christmas jumper, with a ribbed neck and hem */}
+          <mesh castShadow receiveShadow geometry={short ? kit.shortJumper : torso.jumper} material={cloth.body} />
+          <mesh castShadow geometry={short ? kit.shortHem : torso.hem} material={cloth.hem} />
 
-        {/* A jacket, worn open over it. A woolly collar and lapels are in their own colour, and a
-            scarf takes the collar's place. */}
-        {jacket && cloth.coat && (
-          <>
-            <mesh castShadow receiveShadow geometry={torso.jacket.body} material={cloth.coat} />
-            <mesh castShadow geometry={torso.jacket.edges} material={cloth.coat} />
-            <mesh castShadow geometry={torso.jacket.lapels} material={cloth.fleece ?? cloth.coat} />
-            {!scarf && <mesh castShadow geometry={torso.jacket.collar} material={cloth.fleece ?? cloth.coat} />}
-            <mesh geometry={torso.jacket.zip}>
-              <meshStandardMaterial color={jacket.metal} metalness={0.75} roughness={0.3} />
-            </mesh>
-            <mesh geometry={torso.jacket.studs}>
-              <meshStandardMaterial color={jacket.metal} metalness={0.75} roughness={0.3} />
-            </mesh>
-          </>
-        )}
-        <mesh position={[0, -1, -0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.94, 1]} material={cloth.collar}>
-          <torusGeometry args={[0.285, 0.062, 14, 56]} />
-        </mesh>
+          {/* A jacket, worn open over it. A woolly collar and lapels are in their own colour, and a
+              scarf takes the collar's place. */}
+          {jacket && cloth.coat && (
+            <>
+              <mesh castShadow receiveShadow geometry={torso.jacket.body} material={cloth.coat} />
+              <mesh castShadow geometry={torso.jacket.edges} material={cloth.coat} />
+              <mesh castShadow geometry={torso.jacket.lapels} material={cloth.fleece ?? cloth.coat} />
+              {!scarf && <mesh castShadow geometry={torso.jacket.collar} material={cloth.fleece ?? cloth.coat} />}
+              <mesh geometry={torso.jacket.zip}>
+                <meshStandardMaterial color={jacket.metal} metalness={0.75} roughness={0.3} />
+              </mesh>
+              <mesh geometry={torso.jacket.studs}>
+                <meshStandardMaterial color={jacket.metal} metalness={0.75} roughness={0.3} />
+              </mesh>
+            </>
+          )}
+          <mesh position={[0, -1, -0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.94, 1]} material={cloth.collar}>
+            <torusGeometry args={[0.285, 0.062, 14, 56]} />
+          </mesh>
 
-        {/* A striped scarf, knotted at the front with two tails */}
-        {scarf && cloth.scarfWrap && cloth.scarfTail && (
-          <group>
+          {/* A striped scarf, knotted at the front with two tails */}
+          {scarf && cloth.scarfWrap && cloth.scarfTail && (
+            <group>
+              <mesh
+                castShadow
+                position={[0, -0.97, -0.01]}
+                rotation={[Math.PI / 2, 0, 0]}
+                scale={[1, 0.98, 0.9]}
+                material={cloth.scarfWrap}
+              >
+                <torusGeometry args={[0.37, 0.15, 18, 64]} />
+              </mesh>
+              {/* Over a jacket, the knot and tails hang clear of its lapel. */}
+              <group position={[scarf.side * 0.25, -1.06, jacket ? 0.5 : 0.4]}>
+                <mesh castShadow scale={[1.15, 0.95, 0.75]} material={cloth.scarfTail}>
+                  <sphereGeometry args={[0.15, 24, 18]} />
+                </mesh>
+                <mesh
+                  castShadow
+                  geometry={kit.scarfTail}
+                  position={[0, -0.04, 0.05]}
+                  rotation={[-0.07, 0, scarf.side * 0.08]}
+                  scale={[1.05, 1, 0.42]}
+                  material={cloth.scarfTail}
+                />
+                <mesh
+                  castShadow
+                  geometry={kit.scarfTail}
+                  position={[scarf.side * 0.05, -0.03, 0.01]}
+                  rotation={[-0.05, 0, scarf.side * 0.42]}
+                  scale={[1, 0.68, 0.4]}
+                  material={cloth.scarfTail}
+                />
+              </group>
+            </group>
+          )}
+
+          <mesh castShadow geometry={kit.hips} scale={bottoms.baggy ? [1.14, 1, 1.18] : undefined} material={cloth.seat} />
+          {/* A skirt flares out from under the jumper, over the tops of the legs. */}
+          {bottoms.kind === "skirt" && (
             <mesh
               castShadow
-              position={[0, -0.97, -0.01]}
-              rotation={[Math.PI / 2, 0, 0]}
-              scale={[1, 0.98, 0.9]}
-              material={cloth.scarfWrap}
-            >
-              <torusGeometry args={[0.37, 0.15, 18, 64]} />
-            </mesh>
-            {/* Over a jacket, the knot and tails hang clear of its lapel. */}
-            <group position={[scarf.side * 0.25, -1.06, jacket ? 0.5 : 0.4]}>
-              <mesh castShadow scale={[1.15, 0.95, 0.75]} material={cloth.scarfTail}>
-                <sphereGeometry args={[0.15, 24, 18]} />
-              </mesh>
-              <mesh
-                castShadow
-                geometry={kit.scarfTail}
-                position={[0, -0.04, 0.05]}
-                rotation={[-0.07, 0, scarf.side * 0.08]}
-                scale={[1.05, 1, 0.42]}
-                material={cloth.scarfTail}
-              />
-              <mesh
-                castShadow
-                geometry={kit.scarfTail}
-                position={[scarf.side * 0.05, -0.03, 0.01]}
-                rotation={[-0.05, 0, scarf.side * 0.42]}
-                scale={[1, 0.68, 0.4]}
-                material={cloth.scarfTail}
-              />
-            </group>
-          </group>
-        )}
+              geometry={kit.skirt}
+              position={[0, short ? -2.22 : -2.46, 0]}
+              scale={[1, short ? 1.39 : 1, 0.7]}
+              material={cloth.bottoms}
+            />
+          )}
+        </Merged>
 
         {/* The arms hang from the shoulders, and bend at the elbow. */}
         {SIDES.map((side, index) => {
@@ -633,57 +650,48 @@ export function Figure({
                 }}
                 position={[0, -0.6, 0]}
               >
-                <mesh castShadow geometry={torso.foreSleeve} scale={[full, 1, full]} material={cloth.sleeve} />
-                <mesh
-                  castShadow
-                  geometry={kit.cuff}
-                  position={[0, -0.47, 0]}
-                  scale={[wrist, 1, wrist]}
-                  material={cloth.cuff}
-                />
-                {arm === "free" ? (
-                  <group position={[0, -0.69, 0]} rotation={[0, 0, Math.PI]} scale={[side * 0.98, 0.98, 0.98]}>
-                    <mesh castShadow scale={[1, 1.08, 0.5]} material={skin}>
-                      <sphereGeometry args={[0.205, 32, 32]} />
-                    </mesh>
-                    {FINGERS.map(([x, y, length, lean]) => (
-                      <mesh key={lean} castShadow position={[x, y, 0]} rotation={[0, 0, lean]} material={skin}>
-                        <capsuleGeometry args={[0.056, length, 10, 18]} />
+                <Merged exact>
+                  <mesh castShadow geometry={torso.foreSleeve} scale={[full, 1, full]} material={cloth.sleeve} />
+                  <mesh
+                    castShadow
+                    geometry={kit.cuff}
+                    position={[0, -0.47, 0]}
+                    scale={[wrist, 1, wrist]}
+                    material={cloth.cuff}
+                  />
+                  {arm === "free" ? (
+                    <group position={[0, -0.69, 0]} rotation={[0, 0, Math.PI]} scale={[side * 0.98, 0.98, 0.98]}>
+                      <mesh castShadow scale={[1, 1.08, 0.5]} material={skin}>
+                        <sphereGeometry args={[0.205, 32, 32]} />
                       </mesh>
-                    ))}
-                  </group>
-                ) : (
-                  // A hand that holds another closes into a round mitt, its thumb over the top. The
-                  // two lie side by side, one a little in front.
-                  <group
-                    position={[0, -0.69, arm.front ? 0.09 : -0.07]}
-                    rotation={[0, 0, Math.PI]}
-                    scale={[side * 0.98, 0.98, 0.98]}
-                  >
-                    <mesh castShadow scale={[0.96, 1.1, 0.8]} material={skin}>
-                      <sphereGeometry args={[0.205, 32, 32]} />
-                    </mesh>
-                    <mesh castShadow position={[-0.15, 0.03, 0.07]} rotation={[0, 0, 0.5]} material={skin}>
-                      <capsuleGeometry args={[0.062, 0.1, 10, 18]} />
-                    </mesh>
-                  </group>
-                )}
+                      {FINGERS.map(([x, y, length, lean]) => (
+                        <mesh key={lean} castShadow position={[x, y, 0]} rotation={[0, 0, lean]} material={skin}>
+                          <capsuleGeometry args={[0.056, length, 10, 18]} />
+                        </mesh>
+                      ))}
+                    </group>
+                  ) : (
+                    // A hand that holds another closes into a round mitt, its thumb over the top. The
+                    // two lie side by side, one a little in front.
+                    <group
+                      position={[0, -0.69, arm.front ? 0.09 : -0.07]}
+                      rotation={[0, 0, Math.PI]}
+                      scale={[side * 0.98, 0.98, 0.98]}
+                    >
+                      <mesh castShadow scale={[0.96, 1.1, 0.8]} material={skin}>
+                        <sphereGeometry args={[0.205, 32, 32]} />
+                      </mesh>
+                      <mesh castShadow position={[-0.15, 0.03, 0.07]} rotation={[0, 0, 0.5]} material={skin}>
+                        <capsuleGeometry args={[0.062, 0.1, 10, 18]} />
+                      </mesh>
+                    </group>
+                  )}
+                </Merged>
               </group>
             </group>
           );
         })}
 
-        <mesh castShadow geometry={kit.hips} scale={bottoms.baggy ? [1.14, 1, 1.18] : undefined} material={cloth.seat} />
-        {/* A skirt flares out from under the jumper, over the tops of the legs. */}
-        {bottoms.kind === "skirt" && (
-          <mesh
-            castShadow
-            geometry={kit.skirt}
-            position={[0, short ? -2.22 : -2.46, 0]}
-            scale={[1, short ? 1.39 : 1, 0.7]}
-            material={cloth.bottoms}
-          />
-        )}
         {/* The legs swing from the hips. */}
         {SIDES.map((side, index) => (
           <group
@@ -693,57 +701,59 @@ export function Figure({
             }}
             position={[side * 0.34, HIP, 0]}
           >
-            {bottoms.kind === "shorts" ? (
-              <>
-                <mesh castShadow geometry={kit.shortsLeg} position={[0, -2.72 - HIP, 0]} scale={[1, 1, 1.2]} material={cloth.bottoms} />
-                <mesh castShadow geometry={kit.leg} position={[0, -3.1 - HIP, 0]} material={skin} />
-              </>
-            ) : bottoms.kind === "skirt" ? (
-              <group position={[0, -2.72 - HIP, 0]}>
-                <mesh castShadow geometry={kit.bareLeg} material={skin} />
-                {/* Stockings to above the knee, with a wide band at the top and a narrow one under it */}
-                {cloth.stocking && cloth.stockingBand && (
-                  <>
-                    <mesh castShadow geometry={kit.stocking} material={cloth.stocking} />
-                    <mesh geometry={kit.stockingBand} material={cloth.stockingBand} />
-                    <mesh
-                      geometry={kit.stockingBand}
-                      position={[0, -0.365, 0]}
-                      scale={[0.955, 0.42, 0.955]}
-                      material={cloth.stockingBand}
-                    />
-                  </>
-                )}
-              </group>
-            ) : (
-              // Oversized jeans are wide all the way down, and long enough to sit on the shoes.
-              <mesh
-                castShadow
-                geometry={bottoms.baggy ? kit.baggyLeg : kit.trouserLeg}
-                position={[0, -2.72 - HIP, 0]}
-                scale={[1, 1, 1.12]}
-                material={cloth.bottoms}
-              />
-            )}
+            <Merged exact>
+              {bottoms.kind === "shorts" ? (
+                <>
+                  <mesh castShadow geometry={kit.shortsLeg} position={[0, -2.72 - HIP, 0]} scale={[1, 1, 1.2]} material={cloth.bottoms} />
+                  <mesh castShadow geometry={kit.leg} position={[0, -3.1 - HIP, 0]} material={skin} />
+                </>
+              ) : bottoms.kind === "skirt" ? (
+                <group position={[0, -2.72 - HIP, 0]}>
+                  <mesh castShadow geometry={kit.bareLeg} material={skin} />
+                  {/* Stockings to above the knee, with a wide band at the top and a narrow one under it */}
+                  {cloth.stocking && cloth.stockingBand && (
+                    <>
+                      <mesh castShadow geometry={kit.stocking} material={cloth.stocking} />
+                      <mesh geometry={kit.stockingBand} material={cloth.stockingBand} />
+                      <mesh
+                        geometry={kit.stockingBand}
+                        position={[0, -0.365, 0]}
+                        scale={[0.955, 0.42, 0.955]}
+                        material={cloth.stockingBand}
+                      />
+                    </>
+                  )}
+                </group>
+              ) : (
+                // Oversized jeans are wide all the way down, and long enough to sit on the shoes.
+                <mesh
+                  castShadow
+                  geometry={bottoms.baggy ? kit.baggyLeg : kit.trouserLeg}
+                  position={[0, -2.72 - HIP, 0]}
+                  scale={[1, 1, 1.12]}
+                  material={cloth.bottoms}
+                />
+              )}
 
-            <group position={[side * 0.02, FLOOR - HIP, -0.03]} rotation={[0, side * 0.22, 0]}>
-              <mesh castShadow geometry={kit.sole}>
-                <Clay color={shoes.sole} roughness={0.7} clearcoat={0} />
-              </mesh>
-              <mesh castShadow geometry={kit.trainer}>
-                <Clay color={shoes.upper} roughness={0.5} clearcoat={0.15} />
-              </mesh>
-              {[
-                [0.3, 0.27],
-                [0.268, 0.34],
-                [0.236, 0.41],
-              ].map(([y, z]) => (
-                <mesh key={z} position={[0, y, z]} rotation={[0, 0, Math.PI / 2]}>
-                  <capsuleGeometry args={[0.014, 0.2, 6, 12]} />
-                  <Clay color={shoes.laces} roughness={0.6} clearcoat={0} />
+              <group position={[side * 0.02, FLOOR - HIP, -0.03]} rotation={[0, side * 0.22, 0]}>
+                <mesh castShadow geometry={kit.sole}>
+                  <Clay color={shoes.sole} roughness={0.7} clearcoat={0} />
                 </mesh>
-              ))}
-            </group>
+                <mesh castShadow geometry={kit.trainer}>
+                  <Clay color={shoes.upper} roughness={0.5} clearcoat={0.15} />
+                </mesh>
+                {[
+                  [0.3, 0.27],
+                  [0.268, 0.34],
+                  [0.236, 0.41],
+                ].map(([y, z]) => (
+                  <mesh key={z} position={[0, y, z]} rotation={[0, 0, Math.PI / 2]}>
+                    <capsuleGeometry args={[0.014, 0.2, 6, 12]} />
+                    <Clay color={shoes.laces} roughness={0.6} clearcoat={0} />
+                  </mesh>
+                ))}
+              </group>
+            </Merged>
           </group>
         ))}
       </group>

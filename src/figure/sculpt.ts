@@ -3,6 +3,14 @@ import * as THREE from "three";
 // Small sculpting helpers for the hero's characters: a body described by its cross-sections,
 // and tapered strands for hair, brows and frames.
 
+// How finely shapes are cut, as a share of what they are drawn with. Whoever builds them sets it to
+// suit the screen: on a phone a figure is a few hundred points tall, and fewer facets do.
+let fineness = 1;
+export function setFineness(share: number) {
+  fineness = share;
+}
+export const facets = (count: number, least = 6) => Math.max(least, Math.round(count * fineness));
+
 // One cross-section: height, half width, depth in front, depth behind, and how square it is (2 = round).
 export type Section = [y: number, width: number, front: number, back: number, square: number];
 
@@ -39,8 +47,8 @@ export type Bump = { x: number; y: number; size: number; push: number };
 export function sculpt(sections: Section[], { closed = false, bumps = [] as Bump[] } = {}) {
   const top = sections[0][0];
   const bottom = sections[sections.length - 1][0];
-  const rows = 96;
-  const columns = 96;
+  const rows = facets(96);
+  const columns = facets(96);
 
   // With closed ends, the widths are multiplied by a rounded cap so the surface meets in a point.
   const cap = (y: number) => {
@@ -103,8 +111,8 @@ export function sculpt(sections: Section[], { closed = false, bumps = [] as Bump
 export function shell(sections: Section[], gap: (y: number) => number, bumps: Bump[] = []) {
   const top = sections[0][0];
   const bottom = sections[sections.length - 1][0];
-  const rows = 64;
-  const columns = 96;
+  const rows = facets(64);
+  const columns = facets(96);
   const positions: number[] = [];
   const indices: number[] = [];
   const edges: [THREE.Vector3[], THREE.Vector3[]] = [[], []];
@@ -160,8 +168,10 @@ export function shell(sections: Section[], gap: (y: number) => number, bumps: Bu
 export function strand(
   points: THREE.Vector3[],
   thickness: (t: number) => number,
-  { steps = 28, sides = 12, loop = false } = {}
+  { steps: most = 28, sides: round = 12, loop = false } = {}
 ) {
+  const steps = facets(most, Math.min(most, 16));
+  const sides = facets(round, 8);
   const curve = new THREE.CatmullRomCurve3(points, loop);
   const frames = curve.computeFrenetFrames(steps, loop);
   const positions: number[] = [];
