@@ -61,3 +61,99 @@ function Stamp() {
     </svg>
   );
 }
+
+// The letter inside the card: a sticker of the three on one side, and what Vipin writes on the other.
+export function Letter({
+  people,
+  still,
+  onClose,
+}: {
+  // Left to right, as on the card.
+  people: { id: string; name: string; look: Look }[];
+  still: boolean;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(kept);
+  const [writing, setWriting] = useState(false);
+  const close = useRef<HTMLButtonElement>(null);
+  const page = useRef<HTMLTextAreaElement>(null);
+  const drawing = useDrawing(still);
+
+  useEffect(() => {
+    close.current?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!writing || !page.current) return;
+    page.current.focus();
+    page.current.setSelectionRange(page.current.value.length, page.current.value.length);
+  }, [writing]);
+
+  const write = (value: string) => {
+    setText(value);
+    try {
+      window.localStorage.setItem(KEY, value);
+    } catch {
+      // Private windows may refuse. The letter still shows what was typed until it is closed.
+    }
+  };
+
+  // A long letter is written smaller, so more of it fits the page.
+  const size = text.length > 700 ? "1.3rem" : text.length > 380 ? "1.52rem" : "1.82rem";
+
+  return (
+    <div className="letter" role="dialog" aria-modal="true" aria-label={`A letter from ${LETTER.from}`}>
+      <div className="letter__shade" onClick={onClose} />
+      <article className="letter__card">
+        <section className="letter__page letter__page--picture">
+          <span className="letter__tape letter__tape--left" />
+          <span className="letter__tape letter__tape--right" />
+          <div className="letter__sticker">
+            <Trio looks={[people[0].look, people[1].look, people[2].look]} frame={drawing} />
+            {people.map((person, index) => (
+              <span key={person.id} className="letter__name" style={{ left: `${UNDER[index]}%` }}>
+                {person.name}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <section className="letter__page letter__page--words" style={{ "--size": size } as React.CSSProperties}>
+          <Stamp />
+          <p className="letter__greeting">{LETTER.greeting}</p>
+          {writing ? (
+            <textarea
+              ref={page}
+              className="letter__body"
+              aria-label="Your letter"
+              placeholder="Write your Christmas wish here."
+              value={text}
+              onChange={(event) => write(event.target.value)}
+            />
+          ) : text.trim() ? (
+            <p className="letter__body">{text}</p>
+          ) : (
+            <p className="letter__body letter__body--empty">Nothing is written yet. Press Write and type your wish.</p>
+          )}
+          <div className="letter__foot">
+            <button type="button" className="letter__write" onClick={() => setWriting(!writing)}>
+              {writing ? "Done" : text.trim() ? "Edit" : "Write"}
+            </button>
+            <p className="letter__from">{LETTER.from}</p>
+          </div>
+        </section>
+
+        <button ref={close} type="button" className="letter__close" aria-label="Close the letter" onClick={onClose}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </article>
+    </div>
+  );
+}
