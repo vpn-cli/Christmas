@@ -613,3 +613,67 @@ img.sticker__art {
   min-height: 0;
   border: 3.5px solid var(--ink);
 }
+
+/* The left page: wrapping paper, with the sticker stuck on. */
+.letter__page--picture {
+  display: grid;
+  place-items: center;
+  padding: 5% 4% 9%;
+  border-right-width: 1.75px;
+  border-radius: 24px 0 0 24px;
+  background-color: var(--pine);
+  background-image:
+    linear-gradient(90deg, transparent 94%, rgb(8 36 26 / 0.3)),
+    radial-gradient(circle, rgb(255 243 220 / 0.2) 2.6px, transparent 3.2px);
+  background-size:
+    100% 100%,
+    30px 30px;
+}
+
+.letter__sticker {
+  position: relative;
+  width: 100%;
+  rotate: 1.5deg;
+}
+
+.toon {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 5px 0 rgb(8 36 26 / 0.45));
+}
+
+.letter__name {
+  position: absolute;
+  top: 100%;
+  translate: -50% 2px;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 2.1vw, 1.9rem);
+  line-height: 1;
+  color: var(--cream);
+  white-space: nowrap;
+}
+
+/* Two strips of paper tape hold the page's corners. */
+.letter__tape {
+  position: absolute;
+  top: -13px;
+  width: 21%;
+  height: 26px;
+  background: repeating-linear-gradient(115deg, #f6c453 0 9px, #fde7a6 9px 18px);
+  border: 2px solid var(--ink);
+  opacity: 0.96;
+}
+
+.letter__tape--left {
+  left: 7%;
+  rotate: -5deg;
+}
+
+.letter__tape--right {
+  right: 9%;
+  rotate: 4deg;
+  background: repeating-linear-gradient(115deg, #f2a0aa 0 9px, #fbd5d9 9px 18px);
+}
