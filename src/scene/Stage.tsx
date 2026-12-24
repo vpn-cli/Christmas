@@ -27,3 +27,13 @@ const FAN = APART / RADIUS;
 const START = 2.3;
 // The ground's speed under a full run, slowed a little: a small planet would spin too fast otherwise.
 const PACE = ((2 * LEG * SIZE * Math.sin(STRIDE)) / BEAT) * 0.8;
+
+// How the card is laid out for a screen of this shape: how far right of the middle the scene sits
+// (as a share of the width), how high the friends' feet and the top of the scene come (as shares of
+// the height, from the bottom), and how far to each side the friends may reach.
+export function layoutFor(aspect: number) {
+  // On a wide screen the greeting takes the left, and the scene the rest.
+  if (aspect >= 1.25) return { shift: 0.13, feet: 0.385, top: 0.875, reach: 0.5 };
+  if (aspect >= 0.8) return { shift: 0, feet: 0.34, top: 0.66, reach: 0.96 };
+  return { shift: 0, feet: 0.3, top: 0.615, reach: 0.96 };
+}
