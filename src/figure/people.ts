@@ -66,3 +66,36 @@ export const VIPIN: Look = {
   shoes: TRAINERS,
   hat: { cap: "#cf3a34", fur: "#fffaf2", side: -1 },
 };
+
+// Arnana, from her photos: very long dark hair parted in the middle, wavy toward its ends, big
+// thin round wire glasses, a soft smile with the lips together, and a soft pink rabbit hat she
+// wears in one of them, here as earmuffs.
+export const ARNANA: Look = {
+  skin: "#eab896",
+  skinDeep: "#d39b79",
+  skinSheen: "#fba488",
+  blush: 0.5,
+  hair: { spec: ARNANA_HAIR, color: "#2a1a17", deep: "#190f0d" },
+  brow: "#26150f",
+  lashes: true,
+  smile: "soft",
+  glasses: { color: "#b98f52", style: "wire" },
+  // Pink, with red and black: the heart jumper, short enough for the skirt to sit at her waist, a
+  // red scarf, a pleated skirt a shade deeper than the jumper with its cream in a band at the hem,
+  // black stockings to above the knee, pink shoes, and her own Hello Kitty sticker as a clip in
+  // her hair.
+  jumper: {
+    motif: "heart",
+    base: "#f4b7bf",
+    band: "#fbf1e2",
+    figure: "#e0526a",
+    line: "#fbf1e2",
+    trim: "#fbf1e2",
+    short: true,
+  },
+  bottoms: { kind: "skirt", color: "#ec8fa6", stripe: "#fbf1e2", stockings: { color: "#2b2629", band: "#141114" } },
+  shoes: { upper: "#f29db2", sole: "#fff6f2", laces: "#fff6f2" },
+  scarf: { a: "#d2352f", b: "#b52828", side: -1 },
+  muffs: { fur: "#f9c9cf", band: "#f2a6b0", ears: "#fde6e4" },
+  clip: { image: "/stickers/hello-kitty.png", side: 1 },
+};
