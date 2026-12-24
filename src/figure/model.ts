@@ -1104,3 +1104,47 @@ export function buildKit() {
 }
 
 export type Kit = ReturnType<typeof buildKit>;
+
+// One person's hair, and their head with the scalp painted to match.
+export type Hair = {
+  mass: THREE.BufferGeometry | null;
+  locks: THREE.BufferGeometry | null;
+  head: THREE.BufferGeometry;
+  // How high the hair stands above the middle of the head.
+  crown: number;
+  // Whether it comes down over the ears.
+  overEars: boolean;
+};
+
+export function buildHair(kit: Kit, spec: HairSpec, skin: string, deep: string): Hair {
+  if (spec.style === "bare") {
+    return {
+      mass: null,
+      locks: null,
+      head: paintScalp(kit.head.clone(), () => -1, skin, deep),
+      crown: 1.1,
+      overEars: false,
+    };
+  }
+  if (spec.style === "smooth") {
+    const hair = buildSmooth(spec);
+    return {
+      mass: null,
+      locks: hair.locks,
+      head: paintScalp(kit.head.clone(), hair.reachAt, skin, deep),
+      crown: 1.1 + hair.top,
+      overEars: spec.overEars ?? false,
+    };
+  }
+  const hair = buildCurls(spec);
+  return {
+    mass: hair.mass,
+    locks: hair.locks,
+    head: paintScalp(kit.head.clone(), hair.reachAt, skin, deep),
+    crown: 1.1 + hair.top,
+    overEars: spec.overEars ?? false,
+  };
+}
+
+// The height of the hips, where the legs swing from.
+export const HIP = -2.75;
