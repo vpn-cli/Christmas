@@ -64,3 +64,39 @@ button {
   outline: 3px solid var(--gold);
   outline-offset: 3px;
 }
+
+.card {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  /* Wrapping paper with small dots, lit from above as a card held under a lamp. */
+  background:
+    radial-gradient(circle, rgb(255 243 220 / 0.085) 2.2px, transparent 2.8px) 0 0 / 38px 38px,
+    radial-gradient(circle, rgb(255 243 220 / 0.085) 2.2px, transparent 2.8px) 19px 19px / 38px 38px,
+    radial-gradient(130% 85% at 50% 22%, var(--red-light) 0%, var(--red) 52%, var(--red-deep) 100%);
+}
+
+/* A line of stitching round the edge, as on a card made by hand. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 3px dashed rgb(255 243 220 / 0.46);
+  border-radius: 26px;
+  pointer-events: none;
+}
+
+.card__front {
+  display: contents;
+}
+
+.defs {
+  position: absolute;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  touch-action: manipulation;
+}
