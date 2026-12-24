@@ -233,3 +233,21 @@ function Fir() {
     </>
   );
 }
+
+export const ART = {
+  cane: { label: "Candy cane", Art: CandyCane },
+  gingerbread: { label: "Gingerbread", Art: Gingerbread },
+  mitten: { label: "Mitten", Art: Mitten },
+  holly: { label: "Holly", Art: Holly },
+  bauble: { label: "Bauble", Art: Bauble },
+  star: { label: "Star", Art: Star },
+  cocoa: { label: "Mug of cocoa", Art: Cocoa },
+  stocking: { label: "Stocking", Art: Stocking },
+  snowflake: { label: "Snowflake", Art: Snowflake },
+  present: { label: "Present", Art: Present },
+  bell: { label: "Bell", Art: Bell },
+  robin: { label: "Robin", Art: Robin },
+  fir: { label: "Fir tree", Art: Fir },
+} as const;
+
+export type StickerId = keyof typeof ART;
