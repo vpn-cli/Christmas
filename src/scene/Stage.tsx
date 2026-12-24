@@ -124,3 +124,22 @@ const Studio = memo(function Studio() {
     </Environment>
   );
 });
+
+// An unseen shape around a figure that takes the taps, so the pointer is never tested against
+// the figure's many small pieces.
+function Target({ onPoke }: { onPoke: () => void }) {
+  return (
+    <mesh
+      position={[0, 1.75, 0]}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        onPoke();
+      }}
+      onPointerOver={() => (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "")}
+    >
+      <capsuleGeometry args={[0.72, 2.1, 4, 12]} />
+      <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+    </mesh>
+  );
+}
