@@ -677,3 +677,34 @@ img.sticker__art {
   rotate: 4deg;
   background: repeating-linear-gradient(115deg, #f2a0aa 0 9px, #fbd5d9 9px 18px);
 }
+
+/* The right page: the letter. It opens like the page of a card. */
+.letter__page--words {
+  display: flex;
+  flex-direction: column;
+  padding: 5.5% 6% 4%;
+  border-left-width: 1.75px;
+  border-radius: 0 24px 24px 0;
+  background: linear-gradient(90deg, rgb(74 23 20 / 0.13), transparent 7%), var(--page);
+  color: var(--ink);
+  transform-origin: left center;
+  animation: unfold 0.75s var(--ease-out) 0.1s both;
+}
+
+.letter__stamp {
+  position: absolute;
+  top: 2.6%;
+  right: 4%;
+  width: 20%;
+  rotate: 5deg;
+}
+
+.letter__greeting {
+  margin: 0;
+  max-width: 68%;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.9vw, 2.6rem);
+  line-height: 1.05;
+  color: var(--red);
+}
