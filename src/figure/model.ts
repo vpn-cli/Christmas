@@ -1204,3 +1204,38 @@ export const ARNANA_HAIR: Smooth = {
   ends: -0.14,
   overEars: true,
 };
+
+// NPC's hair, from his photos: a thick mop of loose, tousled curls, parted in the middle so the
+// forehead shows, standing well off the head and coming down over the ears.
+export const NPC_HAIR: Curls = {
+  style: "curls",
+  seed: 23,
+  reach: [
+    [0, 0.9],
+    [0.35, 0.98],
+    [0.6, 1.2],
+    [0.8, 1.4],
+    [1.05, 1.5],
+    [Math.PI, 1.5],
+  ],
+  hang: [
+    [0, 0],
+    [0.8, 0],
+    [1.05, 0.2],
+    [1.3, 0.32],
+    [1.57, 0.36],
+    [Math.PI, 0.38],
+  ],
+  edge: [
+    [0, 0.22],
+    [0.6, 0.26],
+    [1, 0.31],
+    [1.57, 0.33],
+    [Math.PI, 0.3],
+  ],
+  top: 0.44,
+  wide: 0.172,
+  loose: { turn: [1.7, 1.5], bend: 2.2, long: 0.72 },
+  part: 0.9,
+  overEars: true,
+};
