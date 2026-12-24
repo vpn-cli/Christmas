@@ -111,3 +111,16 @@ function Lean({ children }: { children: React.ReactNode }) {
 
   return <group ref={group}>{children}</group>;
 }
+
+// A soft studio built from light panels, so no image has to be downloaded.
+const Studio = memo(function Studio() {
+  return (
+    <Environment resolution={256} environmentIntensity={1.1}>
+      <Lightformer intensity={2.4} position={[0, 5, 3]} scale={[8, 4, 1]} color="#fff6e8" />
+      <Lightformer intensity={1.5} position={[-5, 1, 3]} scale={[3, 6, 1]} color="#ffffff" />
+      <Lightformer intensity={1.1} position={[5, 0, 2]} scale={[3, 6, 1]} color="#ffe9d6" />
+      <Lightformer intensity={1.3} position={[0, -5, 3]} scale={[9, 4, 1]} color="#fff0dc" />
+      <Lightformer intensity={1} position={[0, 0.5, 8]} scale={[8, 5, 1]} color="#ffffff" />
+    </Environment>
+  );
+});
