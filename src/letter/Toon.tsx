@@ -25,3 +25,53 @@ type Stance = {
 };
 
 type Drawing = { stances: [Stance, Stance, Stance]; shadow: number; extras: "none" | "hearts" | "stars" };
+
+const GROUND = 352;
+const PLACES = [176, 300, 424];
+const SHOULDERS: Point[] = [
+  [-29, -50],
+  [29, -50],
+];
+const HIPS: Point[] = [
+  [-13, 2],
+  [13, 2],
+];
+// How far the middle of the head is above the hips.
+const HEAD = 102;
+
+// Where two neighbours' hands meet: between the first and second, and between the second and third.
+const meet = (rise: number): [Point, Point] => [
+  [238, rise],
+  [362, rise],
+];
+
+function ready(): Drawing {
+  const [a, b] = meet(304);
+  const legs: Stance["legs"] = [
+    [
+      [-31, 13],
+      [-19, 27],
+    ],
+    [
+      [31, 13],
+      [19, 27],
+    ],
+  ];
+  const stance = (tilt: number, hands: [Point, Point]): Stance => ({
+    lift: 0,
+    hip: 27,
+    tilt,
+    face: "ready",
+    legs,
+    hands,
+    elbows: [
+      [-5, 3],
+      [5, 3],
+    ],
+  });
+  return {
+    stances: [stance(-3, [[123, 313], a]), stance(0, [a, b]), stance(3, [b, [477, 313]])],
+    shadow: 1,
+    extras: "none",
+  };
+}
