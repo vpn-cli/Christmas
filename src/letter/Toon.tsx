@@ -334,3 +334,40 @@ function Legs({ look, stance }: { look: Look; stance: Stance }) {
     </>
   );
 }
+
+// What is knitted into the band across the jumper.
+function Knitted({ look }: { look: Look }) {
+  const color = look.jumper.figure;
+  return (
+    <>
+      {[-17, 0, 17].map((x) => {
+        if (look.jumper.motif === "heart") {
+          return (
+            <path
+              key={x}
+              transform={`translate(${x} -30)`}
+              d="M0 5.5C-7-1-5-6.5-1.6-6.5-0.6-6.5 0-5.6 0-4.6 0-5.6 0.6-6.5 1.6-6.5 5-6.5 7-1 0 5.5Z"
+              fill={color}
+            />
+          );
+        }
+        if (look.jumper.motif === "flake") {
+          return (
+            <path
+              key={x}
+              transform={`translate(${x} -30)`}
+              d="M0-6.5V6.5M-5.6-3.3 5.6 3.3M-5.6 3.3 5.6-3.3"
+              stroke={color}
+              strokeWidth={2.6}
+              strokeLinecap="round"
+            />
+          );
+        }
+        return <path key={x} transform={`translate(${x} -30)`} d="M0-7 5-1H2.6L6 4.6H1.4V7.4H-1.4V4.6H-6L-2.6-1H-5Z" fill={color} />;
+      })}
+    </>
+  );
+}
+
+// The lines drawn on dark leather, which the ink would not show on.
+const SEAM = "#857a77";
