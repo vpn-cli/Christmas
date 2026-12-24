@@ -594,3 +594,44 @@ function pressed(shape: THREE.Shape, surface: Surface, depth: number, lift: numb
   geometry.computeVertexNormals();
   return geometry;
 }
+
+// The right eye: a round white, a big dark iris that lightens toward the bottom, and the line of the lid.
+// The left eye is its mirror.
+function buildEye(surface: Surface) {
+  const iris = pressed(oval(EYE_X, EYE_Y - 0.006, 0.152, 0.152), surface, 0.004, 0.006);
+  const position = iris.getAttribute("position");
+  const dark = new THREE.Color("#150b08");
+  const light = new THREE.Color("#54311e");
+  const colors: number[] = [];
+  const color = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    color.copy(light).lerp(dark, THREE.MathUtils.smoothstep(position.getY(i), EYE_Y - 0.15, EYE_Y + 0.03));
+    colors.push(color.r, color.g, color.b);
+  }
+  iris.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+
+  const lid = new THREE.Shape();
+  const arc = (width: number, height: number, degrees: number) => {
+    const angle = THREE.MathUtils.degToRad(degrees);
+    return [EYE_X + Math.cos(angle) * width, EYE_Y + Math.sin(angle) * height] as const;
+  };
+  // Over the top of the eye, then back along its underside.
+  lid.moveTo(...arc(0.214, 0.202, 6));
+  for (let degrees = 12; degrees <= 174; degrees += 6) lid.lineTo(...arc(0.214, 0.202, degrees));
+  for (let degrees = 174; degrees >= 6; degrees -= 6) lid.lineTo(...arc(0.202, 0.172, degrees));
+
+  return {
+    white: pressed(oval(EYE_X, EYE_Y, 0.202, 0.186), surface, 0.004, 0),
+    iris,
+    pupil: pressed(oval(EYE_X, EYE_Y - 0.004, 0.078, 0.078), surface, 0.004, 0.012),
+    lid: pressed(lid, surface, 0.005, 0.014),
+  };
+}
+
+// The points of light in an eye. Both eyes catch the light on the same side.
+function buildGlints(surface: Surface, x: number) {
+  return mergeGeometries([
+    pressed(oval(x - 0.052, EYE_Y + 0.058, 0.042, 0.042), surface, 0.003, 0.02),
+    pressed(oval(x + 0.058, EYE_Y - 0.064, 0.017, 0.017), surface, 0.003, 0.02),
+  ]);
+}
