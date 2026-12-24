@@ -91,3 +91,18 @@ function chime(frequency: number, at: number, level: number, ring = 1.3) {
     tone.stop(at + ring + 0.05);
   }
 }
+
+// A soft low note, for the bass and the chords.
+function hum(frequency: number, at: number, level: number, length: number) {
+  if (!context || !output) return;
+  const tone = context.createOscillator();
+  tone.type = "triangle";
+  tone.frequency.value = frequency;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0005, at + length);
+  tone.connect(gain).connect(output);
+  tone.start(at);
+  tone.stop(at + length + 0.05);
+}
