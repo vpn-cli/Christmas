@@ -122,3 +122,34 @@ function Star() {
     </>
   );
 }
+
+function Cocoa() {
+  return (
+    <>
+      <path d="M41 24q-5-6 0-12M55 25q5-6 0-12" fill="none" stroke={CREAM} strokeWidth="3.6" strokeLinecap="round" />
+      <path d="M70 52h6a10 10 0 0 1 0 20h-6" fill="none" stroke={GREEN} strokeWidth="7" strokeLinecap="round" />
+      <path d="M26 40h46v30a14 14 0 0 1-14 14H40a14 14 0 0 1-14-14z" fill={GREEN} />
+      <ellipse cx="49" cy="40" rx="23" ry="6.5" fill="#6b3a22" />
+      <rect x="37" y="32" width="11" height="9" rx="2.6" fill="#fffaf2" />
+      <rect x="50" y="34" width="11" height="9" rx="2.6" fill="#fffaf2" transform="rotate(12 55 38)" />
+      <path d="M49 71l-8.5-8.5a5 5 0 0 1 8.5-5.6 5 5 0 0 1 8.5 5.6z" fill={CREAM} />
+    </>
+  );
+}
+
+function Stocking() {
+  return (
+    <>
+      <path d="M40 22h26v32l14 14a13 13 0 0 1-9 22H53a13 13 0 0 1-13-13z" fill={RED} />
+      <path d="M40 40h26v6H40zM40 51h26v6H40z" fill={CREAM} opacity="0.92" />
+      <rect x="35" y="13" width="36" height="17" rx="6.5" fill={CREAM} />
+      <path
+        d="M60 69l2 4.6 5 .4-3.8 3.3 1.2 4.9-4.4-2.6-4.4 2.6 1.2-4.9-3.8-3.3 5-.4z"
+        fill={GOLD}
+        stroke={GOLD}
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </>
+  );
+}
