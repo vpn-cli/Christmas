@@ -118,3 +118,57 @@ const onScalp = (direction: THREE.Vector3, lift: number) =>
   );
 // A turn around the head, as an angle from straight ahead.
 const facing = (turn: number) => Math.acos(THREE.MathUtils.clamp(Math.sin(turn), -1, 1));
+
+// Chunky curls: rows of fat hooked locks over a dark mass.
+export type Curls = {
+  style: "curls";
+  seed: number;
+  // How far down the hair comes, as an angle from the crown.
+  reach: Table;
+  // How far it hangs below the head from there, straight down. Short curls have none.
+  hang?: Table;
+  // How far it stands off the head at its lower edge, and on top.
+  edge: Table;
+  top: number;
+  // Half the width of a lock.
+  wide: number;
+  // Looser curls: how far a lock turns in all (at least, and how much more at most), how early
+  // along itself it starts to turn (lower is earlier), and how far down the head one lock runs.
+  loose?: { turn: [least: number, more: number]; bend: number; long: number };
+  // A parting down the middle of the front: how firmly the locks there fall away from it.
+  part?: number;
+  // Hair that comes down over the ears hides them.
+  overEars?: boolean;
+};
+
+// Smooth hair: one soft shell over the head, cut to a hairline, which can hang below it.
+export type Smooth = {
+  style: "smooth";
+  // How far down the head the hair lies against it, as an angle from the crown.
+  reach: Table;
+  // How far it hangs below that, straight down. Short hair has none.
+  hang?: Table;
+  // How far it stands off the head on top, and at its edge.
+  top: number;
+  edge: number;
+  // How much it lifts at the front.
+  quiff?: number;
+  // How deep a parting runs down the middle of the front.
+  part?: number;
+  // How many strands show around the head, and how deeply they are marked.
+  strands?: number;
+  grain: number;
+  // Wavy hair: how far a strand sways from side to side as it runs, and how often; how far the
+  // waves stand in and out of the hair, how uneven its ends are, and how much more it all shows
+  // by the ends, where wavy hair breaks into loose curls.
+  wave?: { sway: number; rate: number; body?: number; ragged?: number; curl?: number };
+  // How the ends finish: turned in toward the neck, or (below zero) flicked out.
+  ends?: number;
+  // Hair that comes down over the ears hides them.
+  overEars?: boolean;
+};
+
+// A bare head, for a figure that is still a blank.
+export type Bare = { style: "bare" };
+
+export type HairSpec = Curls | Smooth | Bare;
