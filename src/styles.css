@@ -424,3 +424,33 @@ img.sticker__art {
     translate: -50% 18px;
   }
 }
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 2;
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease-out 2.6s;
+}
+
+/* The hint sits over the planet, so it has a little paper of its own. */
+.hint span {
+  display: inline-block;
+  padding: 4px 14px 5px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.is-open .hint {
+  opacity: 1;
+}
