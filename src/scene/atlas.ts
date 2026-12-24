@@ -203,3 +203,77 @@ export function clearSea(x: number, y: number, z: number) {
   }
   return clear;
 }
+
+// A country's picture: snow from coast to coast, paler drifts at the shore, woodland inland,
+// shallow water round it, and its coast drawn in a fine line.
+function draw(country: Country, size: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const half = country.reach * DEG;
+  const point = (spot: Spot) => {
+    const [x, y] = flat(country, spot);
+    return [(0.5 + x / (2 * half)) * size, (0.5 - y / (2 * half)) * size];
+  };
+
+  // Each coast is rounded off a little, as the rest of the planet's land is: the line runs
+  // between the middles of its stretches, bending at each point.
+  const land = new Path2D();
+  for (const coast of country.coasts) {
+    const points = coast.map(point);
+    const between = (index: number) => {
+      const [ax, ay] = points[index % points.length];
+      const [bx, by] = points[(index + 1) % points.length];
+      return [ax + (bx - ax) / 2, ay + (by - ay) / 2];
+    };
+    const [startX, startY] = between(0);
+    land.moveTo(startX, startY);
+    for (let index = 1; index <= points.length; index++) {
+      const [cornerX, cornerY] = points[index % points.length];
+      const [x, y] = between(index);
+      land.quadraticCurveTo(cornerX, cornerY, x, y);
+    }
+    land.closePath();
+  }
+
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgb(146 211 222 / 0.45)";
+  ctx.lineWidth = size * 0.07;
+  ctx.stroke(land);
+  ctx.strokeStyle = "rgb(170 224 232 / 0.75)";
+  ctx.lineWidth = size * 0.03;
+  ctx.stroke(land);
+
+  ctx.fillStyle = "#fffdf8";
+  ctx.fill(land);
+
+  ctx.save();
+  ctx.clip(land);
+  ctx.strokeStyle = "#d3e7ec";
+  ctx.lineWidth = size * 0.022;
+  ctx.stroke(land);
+  ctx.filter = `blur(${(size * 0.011).toFixed(1)}px)`;
+  ctx.fillStyle = "rgb(116 181 144 / 0.7)";
+  // How many points of the picture a degree of the real map is.
+  const degree = ((country.scale * DEG) / (2 * half)) * size;
+  for (const [longitude, latitude, wide] of country.woods) {
+    const [x, y] = point([longitude, latitude]);
+    ctx.beginPath();
+    ctx.ellipse(x, y, wide * degree * 0.4, wide * degree * 0.62, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "rgb(134 194 146 / 0.78)";
+  for (const [longitude, latitude, wide, tall] of country.grass ?? []) {
+    const [x, y] = point([longitude, latitude]);
+    ctx.beginPath();
+    ctx.ellipse(x, y, (wide * degree) / 2, (tall * degree) / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = "rgb(74 150 170 / 0.85)";
+  ctx.lineWidth = size * 0.0055;
+  ctx.stroke(land);
+
+  return ctx.getImageData(0, 0, size, size);
+}
