@@ -97,3 +97,61 @@ export function sculpt(sections: Section[], { closed = false, bumps = [] as Bump
   geometry.computeVertexNormals();
   return { geometry, frontAt };
 }
+
+// The same kind of body, left open down the front as a jacket is. `gap` is half the width of the
+// opening at a height. Also returns the two front edges and the bottom edge, to trim them.
+export function shell(sections: Section[], gap: (y: number) => number, bumps: Bump[] = []) {
+  const top = sections[0][0];
+  const bottom = sections[sections.length - 1][0];
+  const rows = 64;
+  const columns = 96;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const edges: [THREE.Vector3[], THREE.Vector3[]] = [[], []];
+  const rim: THREE.Vector3[] = [];
+  const pushAt = (x: number, y: number) =>
+    bumps.reduce(
+      (sum, bump) =>
+        sum + bump.push * Math.exp(-((x - bump.x) ** 2 + (y - bump.y) ** 2) / (bump.size * bump.size)),
+      0
+    );
+
+  for (let row = 0; row <= rows; row++) {
+    const y = top + (bottom - top) * (row / rows);
+    const [width, front, back, square] = sample(sections, y);
+    // How far round from straight ahead the edge of the opening lies.
+    const open = Math.asin(Math.pow(Math.min(1, gap(y) / width), square / 2));
+    for (let column = 0; column <= columns; column++) {
+      const angle = Math.PI / 2 + open + (column / columns) * (Math.PI * 2 - open * 2);
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const point = new THREE.Vector3(
+        width * Math.sign(cos) * Math.pow(Math.abs(cos), 2 / square),
+        y,
+        (sin > 0 ? front : back) * Math.sign(sin) * Math.pow(Math.abs(sin), 2 / square)
+      );
+      if (sin > 0) point.z += pushAt(point.x, y);
+      positions.push(point.x, point.y, point.z);
+      if (column === 0) edges[0].push(point);
+      if (column === columns) edges[1].push(point);
+      if (row === rows) rim.push(point);
+      if (row < rows && column < columns) {
+        const a = row * (columns + 1) + column;
+        const b = a + columns + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+  }
+
+  const frontAt = (x: number, y: number) => {
+    const [width, front, , square] = sample(sections, y);
+    const ratio = Math.min(1, Math.abs(x) / width);
+    return front * Math.pow(1 - Math.pow(ratio, square), 1 / square) + pushAt(x, y);
+  };
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return { geometry, edges, rim, frontAt };
+}
