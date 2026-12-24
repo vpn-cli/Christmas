@@ -469,3 +469,63 @@ function buildRoundLens() {
   lens.scale(1, 0.29 / 0.3, 1);
   return lens;
 }
+
+// A moustache: full over the lip, its ends coming down past the corners of the mouth.
+function buildMoustache(surface: Surface) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.39, -0.5);
+  shape.quadraticCurveTo(-0.3, -0.27, 0, -0.3);
+  shape.quadraticCurveTo(0.3, -0.27, 0.39, -0.5);
+  shape.quadraticCurveTo(0.33, -0.385, 0, -0.392);
+  shape.quadraticCurveTo(-0.33, -0.385, -0.39, -0.5);
+  return pressed(shape, surface, 0.014, 0.004);
+}
+
+// A short beard: thick on the chin, with a tuft under the lip, and thin where it runs up the jaw
+// and up beside the mouth to meet the moustache.
+function buildBeard(surface: Surface) {
+  const chin = new THREE.Shape();
+  chin.moveTo(-0.37, -0.63);
+  chin.quadraticCurveTo(-0.34, -0.86, 0, -0.878);
+  chin.quadraticCurveTo(0.34, -0.86, 0.37, -0.63);
+  chin.quadraticCurveTo(0.22, -0.755, 0, -0.755);
+  chin.quadraticCurveTo(-0.22, -0.755, -0.37, -0.63);
+
+  // The line of the jaw: one edge down from beside the ear to the chin and up again, the other back.
+  const outer: [number, number][] = [
+    [0.79, -0.2],
+    [0.8, -0.44],
+    [0.69, -0.63],
+    [0.54, -0.75],
+    [0.36, -0.83],
+    [0.16, -0.868],
+  ];
+  const inner: [number, number][] = [
+    [0.66, -0.36],
+    [0.54, -0.53],
+    [0.41, -0.635],
+    [0.29, -0.7],
+    [0.14, -0.74],
+  ];
+  const point = ([x, y]: [number, number]) => new THREE.Vector2(x, y);
+  const mirrored = ([x, y]: [number, number]) => new THREE.Vector2(-x, y);
+  const jaw = new THREE.Shape();
+  jaw.moveTo(...outer[0]);
+  jaw.splineThru([...outer.slice(1).map(point), new THREE.Vector2(0, -0.874), ...outer.map(mirrored).reverse()]);
+  jaw.splineThru([...inner.map(mirrored), new THREE.Vector2(0, -0.75), ...inner.map(point).reverse(), point(outer[0])]);
+
+  // Up beside the mouth, from the chin to the end of the moustache.
+  const beside = (side: number) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(side * 0.345, -0.46);
+    shape.quadraticCurveTo(side * 0.47, -0.58, side * 0.38, -0.71);
+    shape.lineTo(side * 0.3, -0.69);
+    shape.quadraticCurveTo(side * 0.37, -0.58, side * 0.33, -0.48);
+    return pressed(shape, surface, 0.004, 0.002);
+  };
+
+  return {
+    chin: mergeGeometries([pressed(chin, surface, 0.008, 0.004), pressed(oval(0, -0.73, 0.07, 0.036), surface, 0.008, 0.004)]),
+    stubble: mergeGeometries([pressed(jaw, surface, 0.004, 0.002), beside(1), beside(-1)]),
+  };
+}
