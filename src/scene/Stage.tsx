@@ -90,3 +90,24 @@ function Frame() {
 
   return null;
 }
+
+// The whole scene leans a little toward the pointer.
+function Lean({ children }: { children: React.ReactNode }) {
+  const group = useRef<THREE.Group>(null);
+  const pointer = useRef(0);
+
+  useEffect(() => {
+    const handleMove = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") pointer.current = (event.clientX / window.innerWidth) * 2 - 1;
+    };
+    window.addEventListener("pointermove", handleMove, { passive: true });
+    return () => window.removeEventListener("pointermove", handleMove);
+  }, []);
+
+  useFrame((_, delta) => {
+    if (!group.current) return;
+    group.current.rotation.y += (pointer.current * 0.07 - group.current.rotation.y) * (1 - Math.exp(-delta * 3));
+  });
+
+  return <group ref={group}>{children}</group>;
+}
