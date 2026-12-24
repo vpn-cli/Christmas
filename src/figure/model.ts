@@ -529,3 +529,25 @@ function buildBeard(surface: Surface) {
     stubble: mergeGeometries([pressed(jaw, surface, 0.004, 0.002), beside(1), beside(-1)]),
   };
 }
+
+// A soft smile with the lips together: a line that turns up at its ends.
+function buildSoftSmile(surface: Surface) {
+  const geometry = strand(
+    [
+      [-0.3, -0.468],
+      [-0.2, -0.545],
+      [0, -0.588],
+      [0.2, -0.545],
+      [0.3, -0.468],
+    ].map(([x, y]) => v(x, y, surface(x, y))),
+    (t) => 0.028 * Math.sqrt(Math.max(0.04, Math.sin(t * Math.PI))),
+    { steps: 48, sides: 12 }
+  );
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const skin = surface(position.getX(i), position.getY(i));
+    position.setZ(i, skin + 0.004 + Math.max(0, position.getZ(i) - skin) * 0.3);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
