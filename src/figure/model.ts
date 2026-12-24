@@ -753,3 +753,72 @@ function recut(geometry: THREE.BufferGeometry) {
   copy.computeVertexNormals();
   return copy;
 }
+
+// A jacket, worn open over the jumper: its body, the rolled edges down the front and round the
+// bottom, a collar that stands at the back of the neck, lapels turned back on the chest with a
+// stud on each, and the two halves of its zip. `fitted` is cut for someone well built.
+function buildJacket(fitted = false) {
+  // Half the width of the opening: widest at the chest, where the lapels are turned back.
+  const gap = (y: number) => 0.2 + 0.08 * Math.exp(-Math.pow((y + 1.22) / 0.32, 2));
+  const body = shell(JACKET, gap, fitted ? CHEST : []);
+  const cut = (geometry: THREE.BufferGeometry) => (fitted ? recut(geometry) : geometry);
+  const every = (points: THREE.Vector3[], step: number) => points.filter((_, index) => index % step === 0);
+  const rolled = (points: THREE.Vector3[], thick: number) =>
+    strand(points, (t) => thick * Math.min(1, 0.5 + Math.min(t, 1 - t) * 9), { steps: 80, sides: 10 });
+
+  const lapel = (side: number) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(side * 0.19, -1.03);
+    shape.lineTo(side * 0.54, -1.15);
+    shape.lineTo(side * 0.43, -1.3);
+    shape.lineTo(side * 0.5, -1.38);
+    shape.lineTo(side * 0.215, -1.78);
+    return pressed(shape, body.frontAt, 0.03, 0.012, {
+      bevelEnabled: true,
+      bevelSize: 0.014,
+      bevelThickness: 0.014,
+      bevelSegments: 3,
+      curveSegments: 8,
+    });
+  };
+
+  // Stands round the back of the neck, and stops short at the front.
+  const front = 0.8;
+  const collar = new THREE.TorusGeometry(0.4, 0.07, 14, 64, Math.PI * 2 - front * 2);
+  collar.rotateZ(Math.PI / 2 + front);
+  collar.rotateX(Math.PI / 2);
+  collar.scale(1, 1.9, 0.98);
+  collar.translate(0, -1.01, -0.03);
+
+  // The zip runs down each edge, below the lapels.
+  const zip = (edge: THREE.Vector3[], side: number) =>
+    strand(
+      every(edge, 3)
+        .filter((point) => point.y < -1.74)
+        .map((point) => v(point.x + side * 0.05, point.y, point.z + 0.03)),
+      () => 0.016,
+      { steps: 40, sides: 8 }
+    );
+
+  const stud = (side: number) => {
+    const geometry = new THREE.SphereGeometry(0.026, 14, 12);
+    geometry.scale(1, 1, 0.6);
+    geometry.translate(side * 0.47, -1.37, body.frontAt(0.47, -1.37) + 0.052);
+    return geometry;
+  };
+
+  return {
+    body: cut(body.geometry),
+    edges: cut(
+      mergeGeometries([
+        rolled(every(body.edges[0], 4), 0.036),
+        rolled(every(body.edges[1], 4), 0.036),
+        rolled(every(body.rim, 4), 0.042),
+      ])
+    ),
+    lapels: cut(mergeGeometries([lapel(1), lapel(-1)])),
+    collar,
+    zip: cut(mergeGeometries([zip(body.edges[0], -1), zip(body.edges[1], 1)])),
+    studs: cut(mergeGeometries([stud(1), stud(-1)])),
+  };
+}
