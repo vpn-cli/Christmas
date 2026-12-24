@@ -253,3 +253,51 @@ const SNOW_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(1.0, 0.99, 0.97, alpha);
   }
 `;
+
+// Snow, falling through the whole scene: in front of the figures and behind them.
+export function Snowfall() {
+  const still = useContext(StillContext);
+  const material = useRef<THREE.ShaderMaterial>(null);
+  const size = useThree((state) => state.size);
+  const dpr = useThree((state) => state.viewport.dpr);
+
+  const geometry = useMemo(() => {
+    const random = seeded(7);
+    const positions = new Float32Array(FLAKES * 3);
+    const seeds = new Float32Array(FLAKES * 4);
+    for (let i = 0; i < FLAKES; i++) {
+      positions[i * 3] = (random() - 0.5) * SNOW_WIDTH;
+      positions[i * 3 + 1] = random() * SNOW_HEIGHT;
+      positions[i * 3 + 2] = (random() - 0.5) * SNOW_DEPTH;
+      seeds.set([random(), random() * Math.PI * 2, random(), random()], i * 4);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 4));
+    return geometry;
+  }, []);
+
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uScale: { value: 1 } }), []);
+
+  useFrame(({ clock, camera }) => {
+    if (!material.current) return;
+    const fov = (camera as THREE.PerspectiveCamera).fov;
+    const { uScale, uTime } = material.current.uniforms;
+    // A flake's size on screen, for its size in the scene.
+    uScale.value = (size.height * dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
+    uTime.value = still ? 3 : clock.elapsedTime;
+  });
+
+  return (
+    <points geometry={geometry} frustumCulled={false} position={[0, -0.2, 0]}>
+      <shaderMaterial
+        ref={material}
+        uniforms={uniforms}
+        vertexShader={SNOW_VERTEX}
+        fragmentShader={SNOW_FRAGMENT}
+        transparent
+        depthWrite={false}
+      />
+    </points>
+  );
+}
