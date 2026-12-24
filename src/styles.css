@@ -998,3 +998,48 @@ textarea.letter__body::placeholder {
   scale: 0.5;
   opacity: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .garland__bulb,
+  .sticker__art.is-wiggling,
+  .note,
+  .envelope__art,
+  .letter__page--words {
+    animation: none;
+  }
+
+  .letter__card {
+    animation: shade-in 0.2s linear both;
+  }
+
+  .envelope {
+    transition-duration: 0.2s;
+    transition-delay: 0.2s;
+  }
+
+  .cover__half {
+    transition: opacity 0.25s linear;
+  }
+
+  .is-open .cover__half--left,
+  .is-open .cover__half--right {
+    transform: none;
+    opacity: 0;
+  }
+
+  .is-open .cover {
+    transition-delay: 0.3s;
+  }
+
+  .sticker,
+  .nametag,
+  .hint,
+  .sound {
+    transition-duration: 0.2s;
+    transition-delay: 0.2s;
+  }
+
+  .sticker {
+    scale: 1;
+  }
+}
