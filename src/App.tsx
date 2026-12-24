@@ -104,3 +104,177 @@ function SoundIcon({ on }: { on: boolean }) {
     </svg>
   );
 }
+
+export default function App() {
+  const still = useReducedMotion();
+  const [opened, setOpened] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [pokes, setPokes] = useState<Record<string, number>>({});
+  const [note, setNote] = useState<{ name: string; text: string } | null>(null);
+  const [letter, setLetter] = useState(false);
+  const envelope = useRef<HTMLButtonElement>(null);
+  const noteTimer = useRef<number | undefined>(undefined);
+  // The scene keeps each name tag at its figure's feet.
+  const tags = useRef(new Map<string, HTMLElement>());
+
+  const people = useMemo(() => [FRIENDS[0], HOST, FRIENDS[1]], []);
+  const names = `${FRIENDS[0].name} & ${FRIENDS[1].name}`;
+
+  const open = () => {
+    setOpened(true);
+    startTune();
+    setSound(true);
+  };
+
+  const toggleSound = () => {
+    if (sound) stopTune();
+    else startTune();
+    setSound(!sound);
+  };
+
+  const poke = useCallback(
+    (id: string) => {
+      setPokes((counts) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }));
+      flourish();
+      const person = people.find((candidate) => candidate.id === id);
+      window.clearTimeout(noteTimer.current);
+      if (person?.note) {
+        setNote({ name: person.name, text: person.note });
+        noteTimer.current = window.setTimeout(() => setNote(null), 7000);
+      } else {
+        setNote(null);
+      }
+    },
+    [people]
+  );
+
+  useEffect(() => () => window.clearTimeout(noteTimer.current), []);
+
+  const openLetter = () => {
+    setLetter(true);
+    flourish();
+  };
+  const closeLetter = useCallback(() => setLetter(false), []);
+  // Behind the open letter the scene is blurred and dimmed, so it is drawn small and only a few
+  // times a second there, which costs the machine very little. It waits until the shade is down.
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    if (!letter) {
+      setQuiet(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setQuiet(true), 350);
+    return () => window.clearTimeout(timer);
+  }, [letter]);
+  // Closing the letter puts the keyboard back on the envelope it came out of.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !letter) envelope.current?.focus();
+    wasOpen.current = letter;
+  }, [letter]);
+
+  return (
+    <main className={opened ? "card is-open" : "card"}>
+      {/* The front of the card is out of reach while the letter is open over it. */}
+      <div className="card__front" inert={letter}>
+      <div className="stage">
+        <Suspense fallback={null}>
+          <Stage
+            guests={people}
+            shown={opened}
+            still={still}
+            quiet={quiet}
+            beat={beatNow}
+            pokes={pokes}
+            onPoke={poke}
+            tags={tags}
+          />
+        </Suspense>
+      </div>
+
+      <div className="nametags">
+        {people.map((person) => (
+          <button
+            key={person.id}
+            type="button"
+            className="nametag"
+            ref={(node) => {
+              if (node) tags.current.set(person.id, node);
+              else tags.current.delete(person.id);
+            }}
+            onClick={() => poke(person.id)}
+          >
+            {person.name}
+          </button>
+        ))}
+      </div>
+
+      <Garland />
+
+      {/* The white edge the greeting's letters are cut out with: their outline, grown and filled. */}
+      <svg className="defs" aria-hidden="true" width="0" height="0">
+        <filter id="word-edge" x="-6%" y="-30%" width="112%" height="160%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="4.2" />
+          <feComponentTransfer result="edge">
+            <feFuncA type="linear" slope="30" intercept="-1.2" />
+          </feComponentTransfer>
+          <feFlood floodColor="#fffaf0" />
+          <feComposite in2="edge" operator="in" result="paper" />
+          <feMerge>
+            <feMergeNode in="paper" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </svg>
+
+      <header className="wish">
+        <h1 aria-label="Merry Christmas">
+          <Word text="Merry" />
+          <Word text="Christmas" />
+        </h1>
+        <p className="wish__names">{names}</p>
+        <p className="wish__from">from {HOST.name}</p>
+        <button type="button" className="envelope" ref={envelope} onClick={openLetter}>
+          <Envelope />
+          <span className="envelope__label">Open your letter</span>
+        </button>
+      </header>
+
+      <Stickers />
+
+      {note && (
+        <aside className="note" role="status">
+          <p className="note__to">{note.name},</p>
+          <p className="note__text">{note.text}</p>
+        </aside>
+      )}
+
+      <p className="hint">
+        <span>Tap anyone to make us jump</span>
+      </p>
+
+      <button
+        type="button"
+        className="sound"
+        aria-pressed={sound}
+        aria-label={sound ? "Turn the music off" : "Turn the music on"}
+        onClick={toggleSound}
+      >
+        <SoundIcon on={sound} />
+      </button>
+
+      <div className="cover" inert={opened}>
+        <div className="cover__half cover__half--left" />
+        <div className="cover__half cover__half--right" />
+        <button type="button" className="cover__tag" onClick={open} autoFocus>
+          <span className="cover__for">A card for</span>
+          <span className="cover__names">{names}</span>
+          <span className="cover__open">Tap to open</span>
+        </button>
+      </div>
+      </div>
+
+      {letter && <Letter people={people} still={still} onClose={closeLetter} />}
+    </main>
+  );
+}
