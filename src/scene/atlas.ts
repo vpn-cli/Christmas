@@ -16,3 +16,24 @@ export function outward({ round, aside }: Place) {
   const r = round * DEG;
   return new THREE.Vector3(Math.sin(a), Math.cos(a) * Math.cos(r), Math.cos(a) * Math.sin(r));
 }
+
+// A point on the real map: its longitude and latitude, in degrees.
+type Spot = [number, number];
+
+export type Country = {
+  // Where its middle lies on the planet, and which point of the real map that is.
+  at: Place;
+  middle: Spot;
+  // How many degrees of the planet one degree of the real map covers.
+  scale: number;
+  // How far its picture reaches from its middle to the north, south, east and west, and how far
+  // round its middle the sea is kept clear of other land, both in degrees of the planet.
+  reach: number;
+  clear: number;
+  // Its coasts and borders, each a closed line.
+  coasts: Spot[][];
+  // Woodland: where, and how many degrees of the real map across.
+  woods: [number, number, number][];
+  // Grass, where something stands: where, and how many degrees wide and tall.
+  grass?: [number, number, number, number][];
+};
