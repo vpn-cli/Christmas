@@ -192,3 +192,44 @@ function Bell() {
     </>
   );
 }
+
+// A round robin in a woolly hat.
+function Robin() {
+  return (
+    <>
+      <path d="M44 84v8M56 84v8" stroke={AMBER} strokeWidth="3.2" strokeLinecap="round" />
+      <ellipse cx="24" cy="61" rx="7" ry="13" transform="rotate(14 24 61)" fill="#6f4226" />
+      <ellipse cx="76" cy="61" rx="7" ry="13" transform="rotate(-14 76 61)" fill="#6f4226" />
+      <circle cx="50" cy="59" r="28" fill={BROWN} />
+      <ellipse cx="50" cy="68" rx="19" ry="17" fill={CREAM} />
+      <ellipse cx="50" cy="58" rx="17" ry="12.5" fill="#e8623a" />
+      <circle cx="41" cy="46" r="3.1" fill={INK} />
+      <circle cx="59" cy="46" r="3.1" fill={INK} />
+      <circle cx="42" cy="45" r="1" fill="#fff" />
+      <circle cx="60" cy="45" r="1" fill="#fff" />
+      <path d="M46 50l4 6 4-6z" fill={GOLD} stroke={GOLD} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M30 37Q50 6 70 37Z" fill={RED} />
+      <rect x="27" y="32" width="46" height="9.5" rx="4.75" fill={CREAM} />
+      <circle cx="50" cy="19" r="6.5" fill={CREAM} />
+    </>
+  );
+}
+
+function Fir() {
+  return (
+    <>
+      <rect x="45" y="78" width="10" height="13" rx="2" fill={BROWN} />
+      <g strokeWidth="5" strokeLinejoin="round">
+        <path d="M50 50L80 82H20Z" fill={GREEN} stroke={GREEN} />
+        <path d="M50 32L74 62H26Z" fill={LEAF} stroke={LEAF} />
+        <path d="M50 18L68 42H32Z" fill={GREEN} stroke={GREEN} />
+      </g>
+      <circle cx="50" cy="14" r="6" fill={GOLD} />
+      <circle cx="43" cy="52" r="3.3" fill={RED} />
+      <circle cx="59" cy="57" r="3.3" fill={GOLD} />
+      <circle cx="37" cy="74" r="3.3" fill={GOLD} />
+      <circle cx="62" cy="75" r="3.3" fill={RED} />
+      <circle cx="50" cy="35" r="3.3" fill={CREAM} />
+    </>
+  );
+}
