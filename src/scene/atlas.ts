@@ -154,3 +154,37 @@ export const JAPAN: Country = {
 };
 
 export const COUNTRIES = [INDIA, JAPAN];
+
+// The ground at a country's middle: the way out, the way east, and the way north.
+function frame(at: Place) {
+  const a = at.aside * DEG;
+  const r = at.round * DEG;
+  return {
+    out: outward(at),
+    east: new THREE.Vector3(Math.cos(a), -Math.sin(a) * Math.cos(r), -Math.sin(a) * Math.sin(r)),
+    north: new THREE.Vector3(0, Math.sin(r), -Math.cos(r)),
+  };
+}
+
+// Where a point of the real map falls on the flat picture of its country: how far east and north of
+// the middle, measured over the planet's ground, as angles.
+function flat(country: Country, [longitude, latitude]: Spot) {
+  const [middleLongitude, middleLatitude] = country.middle;
+  return [
+    (longitude - middleLongitude) * Math.cos(middleLatitude * DEG) * country.scale * DEG,
+    (latitude - middleLatitude) * country.scale * DEG,
+  ];
+}
+
+// Where on the planet a point of a country's real map is: that far from the country's middle, in
+// that direction.
+export function placeOf(country: Country, spot: Spot): Place {
+  const { out, east, north } = frame(country.at);
+  const [x, y] = flat(country, spot);
+  const far = Math.hypot(x, y);
+  const way = out.multiplyScalar(Math.cos(far));
+  if (far > 1e-9) {
+    way.addScaledVector(east, (x / far) * Math.sin(far)).addScaledVector(north, (y / far) * Math.sin(far));
+  }
+  return { aside: Math.asin(way.x) / DEG, round: (Math.atan2(way.z, way.y) / DEG + 360) % 360 };
+}
