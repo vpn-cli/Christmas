@@ -106,3 +106,31 @@ function hum(frequency: number, at: number, level: number, length: number) {
   tone.start(at);
   tone.stop(at + length + 0.05);
 }
+
+// One shake of the sleigh bells: a bright hiss with a few small bells ringing in it.
+function sleigh(at: number, level: number) {
+  if (!context || !output || !noise) return;
+  const hiss = context.createBufferSource();
+  hiss.buffer = noise;
+  const band = context.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 7600;
+  band.Q.value = 1.4;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0, at);
+  gain.gain.linearRampToValueAtTime(level, at + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0005, at + 0.14);
+  hiss.connect(band).connect(gain).connect(output);
+  hiss.start(at, Math.random() * 0.5, 0.2);
+  for (const frequency of [4180, 5320, 6650]) {
+    const bell = context.createOscillator();
+    bell.type = "sine";
+    bell.frequency.value = frequency * (1 + (Math.random() - 0.5) * 0.02);
+    const ring = context.createGain();
+    ring.gain.setValueAtTime(level * 0.16, at);
+    ring.gain.exponentialRampToValueAtTime(0.0005, at + 0.16);
+    bell.connect(ring).connect(output);
+    bell.start(at);
+    bell.stop(at + 0.2);
+  }
+}
