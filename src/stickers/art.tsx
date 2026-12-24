@@ -48,3 +48,32 @@ function Gingerbread() {
     </>
   );
 }
+
+function Mitten() {
+  return (
+    <>
+      <ellipse cx="28" cy="55" rx="9" ry="12.5" transform="rotate(-24 28 55)" fill={DEEP} />
+      <path d="M34 74V44a18 18 0 0 1 36 0v30z" fill={RED} />
+      <rect x="30" y="70" width="44" height="17" rx="6" fill={CREAM} />
+      <path d="M41 74v9M52 74v9M63 74v9" stroke="#e4d0a8" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M52 61l-9-9a5.4 5.4 0 0 1 9-6 5.4 5.4 0 0 1 9 6z" fill={CREAM} />
+    </>
+  );
+}
+
+const HOLLY_LEAF = "M50 58C40 63 34 56 29 59 28 50 20 51 15 44 23 40 21 32 27 29 34 34 39 29 44 36 48 42 50 50 50 58Z";
+
+function Holly() {
+  return (
+    <>
+      <path d={HOLLY_LEAF} fill={GREEN} />
+      <path d={HOLLY_LEAF} fill={LEAF} transform="translate(100 0) scale(-1 1)" />
+      <path d="M46 54L24 39M54 54l22-15" stroke="#1b5038" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+      <circle cx="42.5" cy="63" r="8" fill={DEEP} />
+      <circle cx="57.5" cy="63" r="8" fill={RED} />
+      <circle cx="50" cy="52" r="8" fill={RED} />
+      <circle cx="47.5" cy="49.5" r="2" fill={CREAM} opacity="0.75" />
+      <circle cx="55" cy="60.5" r="2" fill={CREAM} opacity="0.75" />
+    </>
+  );
+}
