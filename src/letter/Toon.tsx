@@ -499,3 +499,52 @@ function Arms({ look, stance, at, joined }: { look: Look; stance: Stance; at: Po
     </>
   );
 }
+
+// Short curls, as a cloud of rounds over the top of the head, stopping above the ears.
+const CURLS: [number, number, number][] = [];
+for (let i = 0; i <= 9; i++) {
+  const angle = ((171 - i * 18) * Math.PI) / 180;
+  CURLS.push([Math.cos(angle) * 46, -Math.sin(angle) * 43 - 3, i % 2 ? 14.5 : 13.5]);
+}
+for (let i = 0; i <= 5; i++) CURLS.push([-30 + i * 12, -32 + (i % 2) * 3, 12]);
+for (let i = 0; i <= 3; i++) CURLS.push([-22.5 + i * 15, -45, 13.5]);
+
+// Hair that is drawn as one shape: what shows behind the head, what lies over it in front, and the
+// light it catches. Both kinds are parted in the middle, with the forehead showing between.
+const HAIR = {
+  // Long smooth hair, wavy toward its ends.
+  long: {
+    back: "M-56-14C-64 2-58 14-63 26C-68 38-60 48-66 60C-72 74-60 84-50 78C-46 88-32 88-28 78C-24 84-14 80-14 70L-14 60H14L14 70C14 80 24 84 28 78C32 88 46 88 50 78C60 84 72 74 66 60C60 48 68 38 63 26C58 14 64 2 56-14Z",
+    front:
+      "M0-55C36-55 58-31 54 4C50 14 60 20 56 30C52 40 62 46 57 56C54 66 44 66 42 56C48 46 38 40 42 30C45 20 38 12 40 2C40-18 24-34 3-41L0-44L-3-41C-24-34-40-18-40 2C-38 12-45 20-42 30C-38 40-48 46-42 56C-44 66-54 66-57 56C-62 46-52 40-56 30C-60 20-50 14-54 4C-58-31-36-55 0-55Z",
+    tuft: null,
+    shine: "M-34-34Q-24-46-8-48M30-22Q40-8 39 8",
+  },
+  // A mop of loose curls down to the jaw, with one that stands up on top.
+  mop: {
+    back: "M-56-6C-62 14-56 30-46 35H46C56 30 62 14 56-6Z",
+    front:
+      "M0-57C6-68 30-70 38-58C52-62 66-46 58-34C72-28 72-4 61 2C72 10 70 32 56 33C50 38 42 34 43 26C47 16 41 8 43-4C44-22 26-36 3-43L0-46L-3-43C-26-36-44-22-43-4C-41 8-47 16-43 26C-42 34-50 38-56 33C-70 32-72 10-61 2C-72-4-72-28-58-34C-66-46-52-62-38-58C-28-72-8-66 0-57Z",
+    tuft: "M5-60C2-76 19-81 25-70C18-73 12-70 13-59Z",
+    shine:
+      "M19-57q9-6 16 2M44-41q10-3 12 7M53-15q9 2 8 12M49 12q9 1 9 11M-21-59q-9-5-15 3M-46-41q-9-2-11 8M-55-13q-8 3-7 12M-50 13q-8 2-8 11M7-50q10-4 18 3M-9-51q-10-3-17 4",
+  },
+};
+
+// How a head of hair is drawn: a cloud of small rounds, or one of the shapes above.
+function drawn(look: Look) {
+  const spec = look.hair.spec;
+  if (spec.style === "smooth") return HAIR.long;
+  return spec.style === "curls" && spec.hang ? HAIR.mop : null;
+}
+
+// A hat that stands up, then flops over to the left as seen.
+function Hat({ cap, fur }: { cap: string; fur: string }) {
+  return (
+    <>
+      <path d="M22-64C24-98 2-122-26-116C-46-112-58-100-62-86C-52-96-42-98-36-92C-38-78-34-64-28-54Z" fill={cap} {...outline} />
+      <Limb d="M-29-51L22-62" width={15} color={fur} />
+      <circle cx={-64} cy={-82} r={10.5} fill={fur} {...outline} />
+    </>
+  );
+}
