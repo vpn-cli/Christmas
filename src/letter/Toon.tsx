@@ -75,3 +75,64 @@ function ready(): Drawing {
     extras: "none",
   };
 }
+
+function up(): Drawing {
+  const [a, b] = meet(180);
+  const star: Stance["legs"] = [
+    [
+      [-25, 16],
+      [-36, 30],
+    ],
+    [
+      [25, 16],
+      [36, 30],
+    ],
+  ];
+  const kick: Stance["legs"] = [
+    [
+      [-32, 9],
+      [-41, 20],
+    ],
+    [
+      [20, 20],
+      [26, 34],
+    ],
+  ];
+  const mirrored: Stance["legs"] = [
+    [
+      [-20, 20],
+      [-26, 34],
+    ],
+    [
+      [32, 9],
+      [41, 20],
+    ],
+  ];
+  const stance = (tilt: number, legs: Stance["legs"], hands: [Point, Point], elbows: [Point, Point]): Stance => ({
+    lift: 58,
+    hip: 36,
+    tilt,
+    face: "joy",
+    legs,
+    hands,
+    elbows,
+  });
+  return {
+    stances: [
+      stance(-8, kick, [[118, 171], a], [
+        [-5, 6],
+        [0, 7],
+      ]),
+      stance(0, star, [a, b], [
+        [0, 7],
+        [0, 7],
+      ]),
+      stance(8, mirrored, [b, [482, 171]], [
+        [0, 7],
+        [5, 6],
+      ]),
+    ],
+    shadow: 0.58,
+    extras: "hearts",
+  };
+}
