@@ -89,3 +89,32 @@ export const EYE_Y = 0.08;
 // The top of the head, set a little back, and its middle.
 const CROWN = v(0.05, 1, -0.15).normalize();
 const HEAD_CENTRE = v(0, 0.2, -0.04);
+
+// Tables that run around the head, from straight ahead (0) to the back (π).
+export type Table = [facing: number, value: number][];
+
+function read(table: Table, facing: number) {
+  for (let i = 1; i < table.length; i++) {
+    if (facing <= table[i][0]) {
+      return THREE.MathUtils.mapLinear(facing, table[i - 1][0], table[i][0], table[i - 1][1], table[i][1]);
+    }
+  }
+  return table[table.length - 1][1];
+}
+
+const side = new THREE.Vector3();
+// A direction on the head, by its angle from the crown and its turn around it.
+function aim(polar: number, turn: number) {
+  side.set(Math.cos(turn), 0, Math.sin(turn));
+  side.addScaledVector(CROWN, -side.dot(CROWN)).normalize();
+  return CROWN.clone().multiplyScalar(Math.cos(polar)).addScaledVector(side, Math.sin(polar));
+}
+// The point that far off the scalp in a direction.
+const onScalp = (direction: THREE.Vector3, lift: number) =>
+  v(
+    HEAD_CENTRE.x + direction.x * (0.88 + lift),
+    HEAD_CENTRE.y + direction.y * (1.1 + lift),
+    HEAD_CENTRE.z + direction.z * (0.9 + lift)
+  );
+// A turn around the head, as an angle from straight ahead.
+const facing = (turn: number) => Math.acos(THREE.MathUtils.clamp(Math.sin(turn), -1, 1));
