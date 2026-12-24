@@ -213,3 +213,119 @@ function lockOf(points: THREE.Vector3[], half: (t: number) => number, steps = 44
   geometry.computeVertexNormals();
   return geometry;
 }
+
+// How sharply a lock turns: straight at first, then round into its curl.
+const BEND = 3.1;
+// How far down the head a lock gets for its length, given how far it turns in all.
+function fall(turned: number, bend: number) {
+  let lowest = 0;
+  let sum = 0;
+  for (let i = 0; i < 32; i++) {
+    sum += Math.cos(turned * Math.pow((i + 0.5) / 32, bend)) / 32;
+    lowest = Math.max(lowest, sum);
+  }
+  return lowest;
+}
+
+// Roughly how far the hair's surface is from the middle of the head.
+const RADIUS = 1.3;
+// Where hair that hangs leaves the head, as an angle from the crown.
+const BRIM = 1.5;
+
+function buildCurls(spec: Curls) {
+  const reachAt = (turn: number) => read(spec.reach, facing(turn));
+  const hangAt = (turn: number) => (spec.hang ? read(spec.hang, facing(turn)) : 0);
+  const [leastTurn, moreTurn] = spec.loose?.turn ?? [3.4, 1.4];
+  const bend = spec.loose?.bend ?? BEND;
+  const long = spec.loose?.long ?? 0.5;
+  // How far the hair stands off the head: most on top, easing to its edge.
+  const fullness = (polar: number, turn: number) =>
+    THREE.MathUtils.lerp(
+      spec.top,
+      read(spec.edge, facing(turn)),
+      THREE.MathUtils.smoothstep(polar / reachAt(turn), 0.55, 1)
+    );
+  // A point in the hair: over the head as far as the brim, and straight down from there if it hangs.
+  const place = (polar: number, turn: number, lift: number) => {
+    if (!spec.hang || polar <= BRIM) return onScalp(aim(polar, turn), lift);
+    const point = onScalp(aim(BRIM, turn), lift);
+    point.y -= (polar - BRIM) * RADIUS;
+    return point;
+  };
+  // How wide the ring round the head is there.
+  const ring = (polar: number) => Math.sin(spec.hang ? Math.min(polar, BRIM) : polar);
+
+  const random = seeded(spec.seed);
+  const mass: THREE.BufferGeometry[] = [];
+  const locks: THREE.BufferGeometry[] = [];
+
+  // The mass sits a little under the curls, so it reads as the shadow between them.
+  for (let polar = 0; polar < (spec.hang ? 2.3 : 2); polar += 0.19) {
+    const count = Math.max(1, Math.round(ring(polar) * 26));
+    for (let i = 0; i < count; i++) {
+      const turn = ((i + random() * 0.5) / count) * Math.PI * 2;
+      if (polar > reachAt(turn) + hangAt(turn) - 0.17) continue;
+      const radius = 0.22;
+      const ball = new THREE.SphereGeometry(radius, 14, 10);
+      const centre = place(polar, turn, fullness(polar, turn) - 0.1 - radius);
+      ball.translate(centre.x, centre.y, centre.z);
+      mass.push(ball);
+    }
+  }
+
+  const STEPS = 22;
+  let row = 0;
+  for (let start = 0.04; start < 1.72; start += 0.21, row++) {
+    const count = Math.round(19 * Math.sin(start + 0.25) + 3);
+    const offset = random() * Math.PI * 2;
+    // Each row curls the other way from the one above, with a few strays.
+    const way = row % 2 ? -1 : 1;
+    for (let i = 0; i < count; i++) {
+      const turn = offset + ((i + (random() - 0.5) * 0.5) / count) * Math.PI * 2;
+      const end = Math.min(start + long, reachAt(turn) + hangAt(turn) + (random() - 0.5) * 0.06);
+      const wide = (spec.wide - row * 0.003) * (0.86 + random() * 0.28);
+      let turned = (random() < 0.3 ? -way : way) * (leastTurn + random() * moreTurn);
+      let lean = (random() - 0.5) * 1.1;
+      // The curls on the crown lie closer, so the top stays round.
+      const flick = (0.1 + random() * 0.17) * Math.min(1, 0.55 + row * 0.15);
+      if (end - start < 0.24) continue;
+
+      // Beside a parting, the locks at the front fall away from it and curl outward.
+      const parted = (spec.part ?? 0) * THREE.MathUtils.smoothstep(Math.sin(turn), 0.2, 0.75);
+      if (parted > 0) {
+        const away = Math.cos(turn) > 0 ? -1 : 1;
+        lean = THREE.MathUtils.lerp(lean, away * 0.8, parted);
+        if (parted > 0.45) turned = away * Math.abs(turned);
+      }
+
+      const length = ((end - start) * RADIUS) / fall(Math.abs(turned), bend);
+      const points: THREE.Vector3[] = [];
+      let polar = start;
+      let heading = turn;
+      for (let j = 0; j <= STEPS; j++) {
+        const u = j / STEPS;
+        const lift =
+          fullness(polar, heading) - wide * 0.45 + (0.09 - row * 0.011) + flick * THREE.MathUtils.smoothstep(u, 0.35, 1);
+        points.push(place(polar, heading, lift));
+        const angle = lean * Math.cos(u * Math.PI) + turned * Math.pow((j + 0.5) / STEPS, bend);
+        const step = length / STEPS / RADIUS;
+        polar += Math.cos(angle) * step;
+        heading += (Math.sin(angle) * step) / Math.max(0.4, ring(polar));
+      }
+      locks.push(
+        lockOf(
+          points,
+          (t) => {
+            const root = Math.sqrt(Math.min(1, t / 0.1));
+            const point = Math.pow(1 - t, 0.5);
+            return wide * Math.max(0.03, root * point);
+          },
+          36,
+          9
+        )
+      );
+    }
+  }
+
+  return { mass: mergeGeometries(mass), locks: mergeGeometries(locks), reachAt, top: spec.top };
+}
