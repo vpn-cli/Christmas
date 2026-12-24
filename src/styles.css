@@ -708,3 +708,74 @@ img.sticker__art {
   line-height: 1.05;
   color: var(--red);
 }
+
+/* What is written, on ruled lines. The lines move with the words. */
+.letter__body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 5% 0 0;
+  padding: 0 4px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  background-color: transparent;
+  background-image: linear-gradient(transparent calc(1.5em - 2px), rgb(74 23 20 / 0.17) calc(1.5em - 2px));
+  background-size: 100% 1.5em;
+  background-attachment: local;
+  color: var(--ink);
+  font-family: var(--hand);
+  font-size: var(--size, 1.82rem);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(74 23 20 / 0.3) transparent;
+}
+
+textarea.letter__body::placeholder {
+  color: rgb(74 23 20 / 0.6);
+}
+
+.letter__body--empty {
+  color: rgb(74 23 20 / 0.66);
+}
+
+.letter__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 2.5%;
+}
+
+.letter__write {
+  padding: 3px 16px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #ffe9a8;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ink);
+  transition:
+    translate 0.15s var(--ease-out),
+    box-shadow 0.15s var(--ease-out);
+}
+
+.letter__write:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.letter__from {
+  margin: 0;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.9vw, 2.6rem);
+  line-height: 1;
+  color: var(--red);
+  rotate: -3deg;
+}
