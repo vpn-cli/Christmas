@@ -1,0 +1,29 @@
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
+import * as THREE from "three";
+import { BEAT } from "../audio/jingle";
+import { FOREARM, Figure, SHOULDER, SIZE, UPPER_ARM } from "../figure/Figure";
+import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Run } from "../figure/kit";
+import { STRONG, buildHair, buildKit, type Hair, type Kit } from "../figure/model";
+import type { Look } from "../figure/people";
+import { APART, Planet, RADIUS } from "./planet";
+import { Snowfall } from "./props";
+
+export type Guest = { id: string; name: string; look: Look };
+
+// The name tags on the page, by whose they are.
+export type Tags = { current: Map<string, HTMLElement> };
+
+const FOV = 28;
+// How far the camera looks down.
+const PITCH = 0.13;
+// The top of the tallest thing in the scene: the hat of the one in the middle.
+const CEILING = 3.95;
+// How far round the planet from its top the two outer friends stand, in radians. They stand
+// upright to the ground there, so they lean a little apart, as people on a small planet would.
+const FAN = APART / RADIUS;
+// How long after the card opens the three set off.
+const START = 2.3;
+// The ground's speed under a full run, slowed a little: a small planet would spin too fast otherwise.
+const PACE = ((2 * LEG * SIZE * Math.sin(STRIDE)) / BEAT) * 0.8;
