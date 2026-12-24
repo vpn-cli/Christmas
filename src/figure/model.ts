@@ -689,3 +689,43 @@ function buildBlush(surface: Surface) {
   geometry.computeVertexNormals();
   return geometry;
 }
+
+// A round form turned from its outline, which runs from bottom to top.
+const turned = (points: [number, number][], around = 48) =>
+  new THREE.LatheGeometry(new THREE.SplineCurve(points.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(72), around);
+
+// Makes a smooth form look like wool or fur: every point is pushed out a little, unevenly.
+function fluffed(geometry: THREE.BufferGeometry, amount: number, grain: number) {
+  const position = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+    const push =
+      amount *
+      (Math.sin(x * grain + y * grain * 1.7) * Math.cos(z * grain * 1.3 - y * grain * 0.6) +
+        0.5 * Math.sin((x - z) * grain * 2.3 + y * grain));
+    position.setXYZ(i, x + normal.getX(i) * push, y + normal.getY(i) * push, z + normal.getZ(i) * push);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// A small Father Christmas hat, to perch on the hair. Its band lies around the origin.
+function buildHat() {
+  const band = new THREE.TorusGeometry(0.5, 0.15, 20, 72);
+  band.rotateX(Math.PI / 2);
+  const bobble = new THREE.SphereGeometry(0.17, 28, 20);
+  return {
+    band: fluffed(band, 0.022, 17),
+    // The cap stands up, then flops over to one side.
+    cap: strand(
+      [v(0, 0, 0), v(0.02, 0.4, 0), v(0.2, 0.78, 0.02), v(0.52, 0.88, 0.05), v(0.8, 0.7, 0.09), v(0.9, 0.44, 0.12)],
+      (t) => THREE.MathUtils.lerp(0.49, 0.075, Math.pow(t, 0.82)),
+      { steps: 48, sides: 28 }
+    ),
+    bobble: fluffed(bobble, 0.02, 19),
+    bobbleAt: [0.9, 0.38, 0.12] as [number, number, number],
+  };
+}
