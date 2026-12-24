@@ -822,3 +822,49 @@ function buildJacket(fitted = false) {
     studs: cut(mergeGeometries([stud(1), stud(-1)])),
   };
 }
+
+// A short flared skirt, pleated all the way round. Its waist is at the origin.
+function buildSkirt() {
+  const skirt = turned(
+    [
+      [0.86, -0.62],
+      [0.77, -0.33],
+      [0.65, -0.07],
+      [0.6, 0.04],
+    ],
+    112
+  );
+  const position = skirt.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const z = position.getZ(i);
+    const pleat = 1 + 0.05 * Math.sin(Math.atan2(z, x) * 16) * THREE.MathUtils.smoothstep(-position.getY(i), 0, 0.5);
+    position.setX(i, x * pleat);
+    position.setZ(i, z * pleat);
+  }
+  skirt.computeVertexNormals();
+  return skirt;
+}
+
+// Earmuffs: a fluffy pad to go over each ear, and the band over the top of the head between them.
+function buildMuffs() {
+  const rise: [number, number][] = [
+    [1.1, 0.12],
+    [1.02, 0.86],
+    [0.64, 1.39],
+  ];
+  return {
+    // A long soft ear, for earmuffs that are a rabbit's.
+    ear: fluffed(new THREE.SphereGeometry(0.3, 26, 20), 0.02, 15),
+    pad: fluffed(new THREE.SphereGeometry(0.31, 30, 22), 0.022, 15),
+    band: strand(
+      [
+        ...rise.map(([x, y]) => v(-x, y, -0.07)),
+        v(0, 1.61, -0.1),
+        ...rise.map(([x, y]) => v(x, y, -0.07)).reverse(),
+      ],
+      () => 0.048,
+      { steps: 72, sides: 12 }
+    ),
+  };
+}
