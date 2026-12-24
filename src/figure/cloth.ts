@@ -232,3 +232,20 @@ export function denim(color: string) {
 
   return finish(canvas, 1, 1);
 }
+
+// Woven straw: rows that run round a hat, crossed by the strands they are plaited from.
+export function straw(color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = "rgb(120 78 20 / 0.2)";
+  ctx.fillRect(0, 0, 32, 5);
+  ctx.fillStyle = "rgb(255 255 255 / 0.16)";
+  ctx.fillRect(0, 14, 32, 6);
+  ctx.fillStyle = "rgb(120 78 20 / 0.1)";
+  ctx.fillRect(0, 0, 4, 32);
+  ctx.fillRect(16, 0, 3, 32);
+  return finish(canvas, 30, 15);
+}
