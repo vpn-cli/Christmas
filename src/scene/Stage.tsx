@@ -11,7 +11,12 @@ import { INITIAL_REACH, Initial, type Letter } from "./initials";
 import { APART, Planet, RADIUS } from "./planet";
 import { Snowfall } from "./props";
 
-export type Guest = { id: string; name: string; initial: { letter: Letter; color: string }; look: Look };
+export type Guest = {
+  id: string;
+  name: string;
+  initial: { letter: Letter; color: string; picture?: string };
+  look: Look;
+};
 
 // The name tags on the page, by whose they are.
 export type Tags = { current: Map<string, HTMLElement> };
@@ -339,11 +344,16 @@ function Scene({
                   poked={pokes[guest.id] ?? 0}
                 />
               )}
-              {/* Their initial, over whatever they wear on their head */}
-              <group position={[0, topOf(guest.look) + (OVER + INITIAL_REACH) * marks, 0]} scale={marks}>
+              {/* Their initial, over whatever they wear on their head, upright however they lean */}
+              <group
+                position={[0, topOf(guest.look) + (OVER + INITIAL_REACH) * marks, 0]}
+                rotation={[0, 0, -lean]}
+                scale={marks}
+              >
                 <Initial
                   letter={guest.initial.letter}
                   color={guest.initial.color}
+                  picture={guest.initial.picture}
                   shown={shown}
                   delay={1.3 + index * 0.18}
                   phase={index * 1.9}
