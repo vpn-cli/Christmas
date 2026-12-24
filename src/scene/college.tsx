@@ -263,3 +263,62 @@ export function Fuji() {
     </group>
   );
 }
+
+export function College() {
+  const parts = useMemo(build, []);
+  const name = useMemo(() => lettering("INDIAN  INSTITUTE  OF  TECHNOLOGY", "#3a3530", null, "800"), []);
+  const motto = useMemo(() => lettering("Dedicated to the service of the Nation", "#4a3a30", "#f1e6d2", "italic 700"), []);
+
+  return (
+    <group>
+      <mesh castShadow receiveShadow geometry={parts.white}>
+        <Clay color="#fbf7ee" roughness={0.6} clearcoat={0.1} />
+      </mesh>
+      <mesh receiveShadow geometry={parts.shade}>
+        <Clay color="#e6decd" roughness={0.7} clearcoat={0} />
+      </mesh>
+      <mesh geometry={parts.tan}>
+        <Clay color="#c9a87e" roughness={0.75} clearcoat={0} />
+      </mesh>
+      <mesh castShadow receiveShadow geometry={parts.porch}>
+        <Clay color="#cb8d6c" roughness={0.75} clearcoat={0} />
+      </mesh>
+      <mesh geometry={parts.glass}>
+        <Clay color="#36454f" roughness={0.3} clearcoat={0.6} />
+      </mesh>
+      <mesh castShadow geometry={parts.green}>
+        <Clay color="#3f8c5d" roughness={0.85} clearcoat={0} />
+      </mesh>
+      <mesh receiveShadow geometry={parts.bed}>
+        <meshStandardMaterial color="#95d184" roughness={0.95} />
+      </mesh>
+      <mesh geometry={parts.red}>
+        <Clay color="#e0483e" roughness={0.6} />
+      </mesh>
+      <mesh geometry={parts.gold}>
+        <Clay color="#f6c443" roughness={0.6} />
+      </mesh>
+      <mesh geometry={parts.bronze}>
+        <Clay color="#6b4a36" roughness={0.45} clearcoat={0.4} />
+      </mesh>
+      <mesh geometry={parts.snow}>
+        <meshStandardMaterial color="#fffdf8" roughness={1} />
+      </mesh>
+
+      {/* The institute's name across the top of the frame, and the motto over the porch */}
+      <mesh position={[0, 1.02, 0.3725]}>
+        <planeGeometry args={[1.16, 0.0725]} />
+        <meshStandardMaterial map={name} transparent roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.275, FRONT + 0.2725]}>
+        <planeGeometry args={[0.8, 0.05]} />
+        <meshStandardMaterial map={motto} roughness={0.8} />
+      </mesh>
+
+      {/* The national flag, from the pole on the roof */}
+      <group position={[0.76, 1.135 + 0.56, 0]}>
+        <Flag kind="india" size={0.24} />
+      </group>
+    </group>
+  );
+}
