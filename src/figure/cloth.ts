@@ -171,3 +171,64 @@ export function banded(color: string, band: string) {
   ctx.fillRect(0, 113, 8, 4);
   return finish(canvas, 1, 1);
 }
+
+// Washed denim, for one leg of a pair of jeans. Across the picture is round the leg, starting at
+// its front, and down it is from the waist to the hem. The wash is palest down the front of the
+// thigh and over the knee; there is a seam down each side, and a line of stitching above the hem.
+export function denim(color: string) {
+  const width = 128;
+  const height = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d")!;
+  const base = new THREE.Color(color);
+  const tone = (toward: string, amount: number, alpha = 1) => {
+    const mixed = base.clone().lerp(new THREE.Color(toward), amount);
+    return `rgb(${Math.round(mixed.r * 255)} ${Math.round(mixed.g * 255)} ${Math.round(mixed.b * 255)} / ${alpha})`;
+  };
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, width, height);
+
+  // Darker toward the hem, where the cloth gathers.
+  const down = ctx.createLinearGradient(0, 0, 0, height);
+  down.addColorStop(0.5, tone("#1c2740", 0.16, 0));
+  down.addColorStop(1, tone("#1c2740", 0.16, 0.9));
+  ctx.fillStyle = down;
+  ctx.fillRect(0, 0, width, height);
+
+  // The pale wash, on the front and a little on the back. The front is at both edges of the picture.
+  for (const [x, strength] of [
+    [0, 0.8],
+    [width, 0.8],
+    [width / 2, 0.4],
+  ]) {
+    ctx.save();
+    ctx.translate(x, height * 0.42);
+    ctx.scale(1, 3.6);
+    const wash = ctx.createRadialGradient(0, 0, 0, 0, 0, width * 0.24);
+    wash.addColorStop(0, tone("#ffffff", 0.5, strength));
+    wash.addColorStop(1, tone("#ffffff", 0.5, 0));
+    ctx.fillStyle = wash;
+    ctx.fillRect(-width * 0.25, -height, width * 0.5, height * 2);
+    ctx.restore();
+  }
+
+  // The weave: fine streaks that run down the leg.
+  for (let x = 0; x < width; x += 2) {
+    const streak = Math.sin(x * 12.9898) * 43758.5453;
+    const light = streak - Math.floor(streak);
+    ctx.fillStyle = light > 0.5 ? "rgb(255 255 255 / 0.022)" : "rgb(20 30 60 / 0.022)";
+    ctx.fillRect(x, 0, 1, height);
+  }
+
+  // A seam down each side, and the stitching round the hem.
+  ctx.fillStyle = tone("#1c2740", 0.3, 0.75);
+  for (const x of [width * 0.25, width * 0.75]) ctx.fillRect(x - 1, 0, 2, height);
+  ctx.fillStyle = tone("#ffffff", 0.45, 0.8);
+  for (const x of [width * 0.25, width * 0.75]) ctx.fillRect(x + 2, 0, 1, height);
+  ctx.fillStyle = tone("#1c2740", 0.28, 0.7);
+  ctx.fillRect(0, height * 0.9, width, 2);
+
+  return finish(canvas, 1, 1);
+}
