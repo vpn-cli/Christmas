@@ -217,3 +217,21 @@ function buildBall() {
   geometry.setIndex(indices);
   return geometry;
 }
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+// Stands something on the planet at a place, upright to the ground there.
+function Stand({ place, sink = 0.04, children }: { place: Place; sink?: number; children: React.ReactNode }) {
+  const { position, quaternion } = useMemo(() => {
+    const out = outward(place);
+    return {
+      position: out.clone().multiplyScalar(RADIUS - sink),
+      quaternion: new THREE.Quaternion().setFromUnitVectors(UP, out),
+    };
+  }, [place, sink]);
+  return (
+    <group position={position} quaternion={quaternion}>
+      {children}
+    </group>
+  );
+}
