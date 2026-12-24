@@ -866,3 +866,63 @@ textarea.letter__body::placeholder {
     transform: rotateX(92deg);
   }
 }
+
+/* The front of the card: wrapping paper, tied with a ribbon. It opens like two doors. */
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  --ribbon: clamp(52px, 11vw, 104px);
+}
+
+.cover__half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  background-color: var(--pine);
+  background-image: radial-gradient(circle, rgb(255 243 220 / 0.2) 2.6px, transparent 3.2px);
+  background-size: 30px 30px;
+  transition: transform 1s var(--ease-doors);
+}
+
+.cover__half--left {
+  left: 0;
+  background-position: right 15px top 15px;
+}
+
+.cover__half--right {
+  right: 0;
+  background-position: left 15px top 15px;
+}
+
+/* Each half carries its share of the ribbon. */
+.cover__half::before,
+.cover__half::after {
+  content: "";
+  position: absolute;
+  background: var(--gold);
+}
+
+.cover__half::before {
+  top: 0;
+  bottom: 0;
+  width: calc(var(--ribbon) / 2);
+}
+
+.cover__half::after {
+  left: 0;
+  right: 0;
+  top: calc(50% - var(--ribbon) / 2);
+  height: var(--ribbon);
+}
+
+.cover__half--left::before {
+  right: 0;
+}
+
+.cover__half--right::before {
+  left: 0;
+}
