@@ -428,3 +428,44 @@ function paintScalp(geometry: THREE.BufferGeometry, reachAt: (turn: number) => n
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   return geometry;
 }
+
+// The outline of one lens: a soft rectangle, a little narrower along the bottom.
+const LENS: [number, number][] = [
+  [-0.335, 0.09],
+  [-0.3, 0.215],
+  [-0.12, 0.258],
+  [0.12, 0.258],
+  [0.31, 0.215],
+  [0.352, 0.08],
+  [0.338, -0.09],
+  [0.262, -0.222],
+  [0.06, -0.262],
+  [-0.16, -0.248],
+  [-0.298, -0.15],
+];
+
+function buildFrame() {
+  return strand(
+    LENS.map(([x, y]) => v(x, y, 0)),
+    () => 0.03,
+    { steps: 96, sides: 14, loop: true }
+  );
+}
+
+// A round frame, as thick as that, and the lens that fits it.
+function buildRoundFrame(thick: number) {
+  return strand(
+    Array.from({ length: 20 }, (_, i) => {
+      const angle = (i / 20) * Math.PI * 2;
+      return v(Math.cos(angle) * 0.3, Math.sin(angle) * 0.29, 0);
+    }),
+    () => thick,
+    { steps: 96, sides: 14, loop: true }
+  );
+}
+
+function buildRoundLens() {
+  const lens = new THREE.CircleGeometry(0.29, 48);
+  lens.scale(1, 0.29 / 0.3, 1);
+  return lens;
+}
