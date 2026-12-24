@@ -134,3 +134,47 @@ function sleigh(at: number, level: number) {
     bell.stop(at + 0.2);
   }
 }
+
+// Everything that sounds in one pass through the tune: refrain, verse, then round again.
+function arrange() {
+  const sounds: Sound[] = [];
+  let bar = 0;
+  const add = (bars: Bar[], chords: string[]) => {
+    bars.forEach((notes, index) => {
+      const start = (bar + index) * BAR;
+      let beat = start;
+      for (const [note, beats] of notes) {
+        if (note !== "-") {
+          const frequency = pitch(note);
+          const ring = Math.max(0.9, beats * BEAT + 0.7);
+          sounds.push({
+            beat,
+            play: (at) => {
+              chime(frequency, at, 0.2, ring);
+              // The same note an octave up, quietly, for sparkle.
+              chime(frequency * 2, at, 0.045, ring * 0.7);
+            },
+          });
+        }
+        beat += beats;
+      }
+      const chord = CHORDS[chords[index]];
+      sounds.push({ beat: start, play: (at) => hum(pitch(chord.bass[0]), at, 0.2, 0.5) });
+      sounds.push({ beat: start + 2, play: (at) => hum(pitch(chord.bass[1]), at, 0.16, 0.45) });
+      for (const offbeat of [1, 3]) {
+        sounds.push({
+          beat: start + offbeat,
+          play: (at) => chord.notes.forEach((note) => hum(pitch(note), at, 0.035, 0.22)),
+        });
+      }
+      for (let shake = 0; shake < BAR; shake++) {
+        sounds.push({ beat: start + shake, play: (at) => sleigh(at, shake % 2 ? 0.05 : 0.075) });
+      }
+    });
+    bar += bars.length;
+  };
+  add(REFRAIN, REFRAIN_CHORDS);
+  add(VERSE, VERSE_CHORDS);
+  sounds.sort((a, b) => a.beat - b.beat);
+  return { sounds, beats: bar * BAR };
+}
