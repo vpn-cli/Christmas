@@ -329,3 +329,77 @@ function buildCurls(spec: Curls) {
 
   return { mass: mergeGeometries(mass), locks: mergeGeometries(locks), reachAt, top: spec.top };
 }
+
+function buildSmooth(spec: Smooth) {
+  const reachAt = (turn: number) => read(spec.reach, facing(turn));
+  const smooth = THREE.MathUtils.smoothstep;
+  const AROUND = 128;
+  // Rows over the head, rows hanging below it, and rows closing the edge back to the head.
+  const CAP = 22;
+  const HANG = 12;
+  const TUCK = 3;
+  const rows = CAP + HANG + TUCK;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j < AROUND; j++) {
+      const turn = (j / AROUND) * Math.PI * 2;
+      const front = facing(turn);
+      const reach = reachAt(turn);
+      const count = spec.strands ?? 38;
+      // Wavy hair ends in scallops, a wave to every two strands, and no two quite the same length.
+      const ragged = spec.wave?.ragged ?? 0.07;
+      const hang =
+        (spec.hang ? read(spec.hang, front) : 0) *
+        (spec.wave ? 1 + ragged * (0.7 * Math.sin(turn * count * 0.5) + 0.3 * Math.sin(turn * 7 + 1)) : 1);
+      const along = Math.min(1, i / CAP);
+      const polar = along * reach;
+      const down = Math.min(1, Math.max(0, (i - CAP) / HANG));
+      // How far along the strand this is, from the crown.
+      const run = polar + hang * down;
+      const sway = spec.wave ? spec.wave.sway * Math.sin(run * spec.wave.rate + Math.sin(turn * 3) * 1.3) : 0;
+      const loosen = 1 + down * (spec.wave?.curl ?? 0);
+      const strands = Math.sin(turn * count + polar * 1.4 + sway) * spec.grain * smooth(polar, 0.2, 0.7) * loosen;
+      const swell = spec.wave
+        ? (spec.wave.body ?? 0.04) * Math.sin(run * spec.wave.rate * 0.9 + turn * 2) * smooth(run, 0.9, 1.5) * loosen
+        : 0;
+      const quiff =
+        (spec.quiff ?? 0) * Math.exp(-Math.pow((polar - 0.85) / 0.36, 2)) * Math.exp(-Math.pow(front / 0.8, 2));
+      const part =
+        (spec.part ?? 0) *
+        Math.exp(-Math.pow((turn - Math.PI / 2) / 0.07, 2)) *
+        smooth(polar, 0.08, 0.3) *
+        (1 - smooth(along, 0.8, 1));
+      const lift =
+        THREE.MathUtils.lerp(spec.top, spec.edge, smooth(along, 0.45, 1)) + strands + swell + quiff - part;
+      const point = onScalp(aim(polar, turn), lift);
+
+      if (i > CAP) {
+        // Below the hairline it hangs straight down, and its ends turn in a little, or flick out.
+        const turnIn = 1 - (spec.ends ?? 0.1) * smooth(down, 0.55, 1) * Math.min(1, hang);
+        point.y -= hang * down;
+        point.x = HEAD_CENTRE.x + (point.x - HEAD_CENTRE.x) * turnIn;
+        point.z = HEAD_CENTRE.z + (point.z - HEAD_CENTRE.z) * turnIn;
+        if (i > CAP + HANG) {
+          const inner = onScalp(aim(reach, turn), 0);
+          inner.y -= hang;
+          point.lerp(inner, (i - CAP - HANG) / TUCK);
+        }
+      }
+      positions.push(point.x, point.y, point.z);
+
+      if (i < rows) {
+        const a = i * AROUND + j;
+        const b = i * AROUND + ((j + 1) % AROUND);
+        indices.push(a, b, a + AROUND, b, b + AROUND, a + AROUND);
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return { locks: geometry, reachAt, top: spec.top + (spec.quiff ?? 0) * 0.4 };
+}
