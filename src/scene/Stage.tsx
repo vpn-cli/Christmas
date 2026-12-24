@@ -220,3 +220,126 @@ function clasp(broad: number, beside: number) {
     outer: { ...reachFor(-out - lx, SHOULDER.y - ly), front: false },
   };
 }
+
+function Scene({
+  guests,
+  shown,
+  pokes,
+  onPoke,
+  tags,
+}: {
+  // Left to right, as seen.
+  guests: Guest[];
+  shown: boolean;
+  pokes: Record<string, number>;
+  onPoke: (id: string) => void;
+  tags: Tags;
+}) {
+  const still = useContext(StillContext);
+  const beat = useContext(BeatContext);
+  const [kit, setKit] = useState<Kit | null>(null);
+
+  // The shapes take a moment to work out, so the card is drawn first.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setKit(buildKit()), 60);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const hairs = useMemo(() => {
+    const hairs: Record<string, Hair> = {};
+    if (!kit) return hairs;
+    for (const guest of guests) {
+      hairs[guest.id] = buildHair(kit, guest.look.hair.spec, guest.look.skin, guest.look.hair.deep);
+    }
+    return hairs;
+  }, [kit, guests]);
+
+  const arms = useMemo<[Arm, Arm][]>(() => {
+    // The two sides are each other's mirror, so one sum does for both.
+    const [first, middle, last] = guests.map((guest) => (guest.look.strong ? STRONG : 1));
+    const left = clasp(middle, first);
+    const right = clasp(middle, last);
+    return [
+      ["free", left.outer],
+      [left.middle, right.middle],
+      [right.outer, "free"],
+    ];
+  }, [guests]);
+
+  const planet = useRef<THREE.Group>(null);
+  const run = useRef<Run>({ phase: 0, go: 0, lift: 0, squash: 0 });
+  const drive = useRef({ age: 0, rise: 0, squash: { value: 0, velocity: 0 }, jumps: 0 });
+  const jumps = Object.values(pokes).reduce((sum, count) => sum + count, 0);
+
+  useFrame((_, delta) => {
+    const r = run.current;
+    const d = drive.current;
+    if (still) return;
+    const dt = Math.min(delta, 1 / 30);
+    if (shown) d.age += dt;
+
+    // They set off a moment after they arrive, and the planet turns as fast as they run.
+    r.go += ((shown && d.age > START ? 1 : 0) - r.go) * (1 - Math.exp(-dt * 1.8));
+    r.phase += (Math.PI / BEAT) * dt;
+    // While the music plays, each foot lands on a beat.
+    const count = beat();
+    if (count !== null) {
+      let late = (Math.PI * count - r.phase) % Math.PI;
+      if (late > Math.PI / 2) late -= Math.PI;
+      if (late < -Math.PI / 2) late += Math.PI;
+      r.phase += late * (1 - Math.exp(-dt * 6));
+    }
+    if (planet.current) planet.current.rotation.x -= (PACE / RADIUS) * r.go * dt;
+
+    // A tap on anyone: all three jump together, so their hands stay joined.
+    if (jumps !== d.jumps) {
+      d.jumps = jumps;
+      if (r.lift <= 0) d.rise = 3.4;
+    }
+    if (d.rise !== 0 || r.lift > 0) {
+      r.lift += d.rise * dt;
+      d.rise -= 15 * dt;
+      if (r.lift <= 0) {
+        r.lift = 0;
+        d.rise = 0;
+        d.squash.velocity = -2.6;
+      }
+    }
+    r.squash = springTo(d.squash, 0, dt, 320, 16) + d.rise * 0.02;
+  });
+
+  return (
+    <RunContext.Provider value={run}>
+      <Lean>
+        <group ref={planet} position={[0, -RADIUS, 0]}>
+          {kit && <Planet />}
+        </group>
+
+        {guests.map((guest, index) => {
+          const { position, lean } = SPOTS[index];
+          const hair = hairs[guest.id];
+          return (
+            <group key={guest.id} position={position} rotation={[0, 0, lean]}>
+              {kit && hair && (
+                <Figure
+                  kit={kit}
+                  hair={hair}
+                  look={guest.look}
+                  shown={shown}
+                  arms={arms[index]}
+                  delay={0.3 + index * 0.16}
+                  phase={index * 2.1}
+                  poked={pokes[guest.id] ?? 0}
+                />
+              )}
+              <Target onPoke={() => onPoke(guest.id)} />
+              <Anchor tag={() => tags.current.get(guest.id)} at={[0, -0.5, 1.1]} />
+            </group>
+          );
+        })}
+
+        <Snowfall />
+      </Lean>
+    </RunContext.Provider>
+  );
+}
