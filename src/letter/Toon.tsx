@@ -763,3 +763,92 @@ function Head({ look, face }: { look: Look; face: Face }) {
     </>
   );
 }
+
+const HEART = "M0 7C-9-1.5-6.5-9-2-9-0.8-9 0-7.8 0-6.4 0-7.8 0.8-9 2-9 6.5-9 9-1.5 0 7Z";
+const STAR = "M0-11 2.6-2.6 11 0 2.6 2.6 0 11-2.6 2.6-11 0-2.6-2.6Z";
+
+export function Trio({ looks, frame }: { looks: [Look, Look, Look]; frame: number }) {
+  const drawing = DRAWINGS[frame % FRAMES];
+  // Each one's hips, in the picture.
+  const hips = drawing.stances.map((stance, index): Point => [PLACES[index], GROUND - stance.lift - stance.hip]);
+  const placed = (index: number) => `translate(${hips[index][0]} ${hips[index][1]})`;
+  const headed = (index: number) =>
+    `${placed(index)} translate(0 ${-HEAD}) rotate(${drawing.stances[index].tilt} 0 42)`;
+
+  return (
+    <svg className="toon" viewBox="62 14 476 390" role="img" aria-label="The three of us, jumping for joy">
+      <filter id="toon-edge" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="4.4" />
+        <feComponentTransfer result="edge">
+          <feFuncA type="linear" slope="30" intercept="-1.2" />
+        </feComponentTransfer>
+        <feFlood floodColor="#fffaf0" />
+        <feComposite in2="edge" operator="in" result="paper" />
+        <feMerge>
+          <feMergeNode in="paper" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+
+      <g filter="url(#toon-edge)">
+        {/* The snow they jump on, and their shadows on it */}
+        <ellipse cx={300} cy={367} rx={226} ry={22} fill="#fffdf8" {...outline} />
+        {PLACES.map((x) => (
+          <ellipse key={x} cx={x} cy={359} rx={32 * drawing.shadow} ry={6.5 * drawing.shadow} fill="#cfe2ee" />
+        ))}
+        {drawing.extras !== "none" &&
+          PLACES.map((x) => (
+            <path
+              key={x}
+              d={`M${x - 38} 352l-8-6M${x + 38} 352l8-6M${x - 44} 361h-9M${x + 44} 361h9`}
+              stroke={INK}
+              strokeWidth={3}
+              strokeLinecap="round"
+            />
+          ))}
+
+        {looks.map((look, index) => {
+          const shape = drawn(look);
+          return (
+            shape && (
+              <g key={index} transform={headed(index)}>
+                <path d={shape.back} fill={look.hair.color} {...outline} />
+              </g>
+            )
+          );
+        })}
+        {looks.map((look, index) => (
+          <g key={index} transform={placed(index)}>
+            <Legs look={look} stance={drawing.stances[index]} />
+            <Body look={look} />
+          </g>
+        ))}
+        {looks.map((look, index) => (
+          <g key={index} transform={headed(index)}>
+            <Head look={look} face={drawing.stances[index].face} />
+          </g>
+        ))}
+        {looks.map((look, index) => (
+          <g key={index} transform={placed(index)}>
+            <Arms look={look} stance={drawing.stances[index]} at={hips[index]} joined={[index > 0, index < 2]} />
+          </g>
+        ))}
+
+        {drawing.extras === "hearts" && (
+          <>
+            <path transform="translate(104 112) rotate(-14) scale(1.5)" d={HEART} fill="#f2a0aa" {...outline} strokeWidth={2} />
+            <path transform="translate(496 112) rotate(14) scale(1.5)" d={HEART} fill="#f2a0aa" {...outline} strokeWidth={2} />
+            <path transform="translate(366 52) rotate(8) scale(1.1)" d={HEART} fill="#f2a0aa" {...outline} strokeWidth={2.4} />
+          </>
+        )}
+        {drawing.extras === "stars" && (
+          <>
+            <path transform="translate(92 132) rotate(12)" d={STAR} fill="#f6c453" {...outline} strokeWidth={2.4} />
+            <path transform="translate(510 150) rotate(-8) scale(1.25)" d={STAR} fill="#f6c453" {...outline} strokeWidth={2.2} />
+            <path transform="translate(300 40) scale(0.9)" d={STAR} fill="#f6c453" {...outline} strokeWidth={2.6} />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
