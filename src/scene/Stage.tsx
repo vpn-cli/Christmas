@@ -343,3 +343,81 @@ function Scene({
     </RunContext.Provider>
   );
 }
+
+// How often the scene is drawn while it is in the background, in pictures a second.
+const QUIET_RATE = 12;
+
+// Draws the scene: on every frame, or only a few times a second while it is quiet. Everything in it
+// keeps moving at its own pace either way, so it is in step when the full picture comes back.
+function Paint({ quiet }: { quiet: boolean }) {
+  const last = useRef(0);
+  useFrame(({ gl, scene, camera }) => {
+    const now = performance.now();
+    if (quiet && now - last.current < 1000 / QUIET_RATE) return;
+    last.current = now;
+    gl.render(scene, camera);
+  }, 1);
+  return null;
+}
+
+export default function Stage({
+  guests,
+  shown,
+  still,
+  quiet,
+  beat,
+  pokes,
+  onPoke,
+  tags,
+}: {
+  guests: Guest[];
+  shown: boolean;
+  still: boolean;
+  // In the background, behind the letter: drawn small and seldom.
+  quiet: boolean;
+  beat: () => number | null;
+  pokes: Record<string, number>;
+  onPoke: (id: string) => void;
+  tags: Tags;
+}) {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const handleVisibility = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
+
+  return (
+    <Canvas
+      shadows
+      dpr={quiet ? 0.5 : [1, 1.75]}
+      camera={{ position: [0, 4, 20], fov: FOV }}
+      frameloop={visible ? "always" : "never"}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
+    >
+      <Paint quiet={quiet} />
+      <Frame />
+      <Studio />
+      <ambientLight intensity={0.5} />
+      <directionalLight
+        position={[4, 9, 8]}
+        intensity={1.9}
+        color="#fff4e4"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.03}
+        shadow-radius={6}
+      >
+        <orthographicCamera attach="shadow-camera" args={[-7, 7, 7, -7, 0.1, 34]} />
+      </directionalLight>
+
+      <StillContext.Provider value={still}>
+        <BeatContext.Provider value={beat}>
+          <Scene guests={guests} shown={shown} pokes={pokes} onPoke={onPoke} tags={tags} />
+        </BeatContext.Provider>
+      </StillContext.Provider>
+    </Canvas>
+  );
+}
