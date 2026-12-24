@@ -979,3 +979,22 @@ textarea.letter__body::placeholder {
   font-size: 1rem;
   font-weight: 800;
 }
+
+.is-open .cover {
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s 1.05s;
+}
+
+.is-open .cover__half--left {
+  transform: translateX(-101%);
+}
+
+.is-open .cover__half--right {
+  transform: translateX(101%);
+}
+
+.is-open .cover__tag {
+  scale: 0.5;
+  opacity: 0;
+}
