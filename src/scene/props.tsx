@@ -1,9 +1,20 @@
-import { useContext, useMemo, useRef } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { seeded } from "../figure/sculpt";
 import { Clay, StillContext } from "../figure/kit";
+
+// A box with its edges rounded off.
+function Box({ size, radius, children }: { size: [number, number, number]; radius: number; children: React.ReactNode }) {
+  const [wide, tall, deep] = size;
+  const shape = useMemo(() => new RoundedBoxGeometry(wide, tall, deep, 3, radius), [wide, tall, deep, radius]);
+  return (
+    <mesh castShadow receiveShadow geometry={shape}>
+      {children}
+    </mesh>
+  );
+}
 
 // A wrapped present with a ribbon both ways and a bow on top. It stands on its base.
 export function Gift({
@@ -27,15 +38,15 @@ export function Gift({
   return (
     <group position={position} rotation={[0, turn, 0]}>
       <group position={[0, height / 2, 0]}>
-        <RoundedBox castShadow receiveShadow args={[width, height, depth]} radius={0.05} smoothness={4}>
+        <Box size={[width, height, depth]} radius={0.05}>
           <Clay color={paper} roughness={0.62} clearcoat={0.12} />
-        </RoundedBox>
-        <RoundedBox castShadow args={[band, height + 0.03, depth + 0.03]} radius={0.015} smoothness={2}>
+        </Box>
+        <Box size={[band, height + 0.03, depth + 0.03]} radius={0.015}>
           <Clay color={ribbon} roughness={0.4} clearcoat={0.4} />
-        </RoundedBox>
-        <RoundedBox castShadow args={[width + 0.03, height + 0.03, band]} radius={0.015} smoothness={2}>
+        </Box>
+        <Box size={[width + 0.03, height + 0.03, band]} radius={0.015}>
           <Clay color={ribbon} roughness={0.4} clearcoat={0.4} />
-        </RoundedBox>
+        </Box>
       </group>
       {bow && (
         <group position={[0, height + loop * 0.5, 0]}>
@@ -78,98 +89,113 @@ function starShape(outer: number, inner: number) {
   return shape;
 }
 
-// A Christmas tree in tiers, hung with baubles and small lights that twinkle, with a star on top.
-export function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const still = useContext(StillContext);
-  const lights = useRef<THREE.InstancedMesh>(null);
+// Where the baubles hang on the tree, and its small lights. The tree is seen from every side as the
+// planet turns, so it is decorated all the way round.
+function decorate() {
+  const random = seeded(12);
+  const baubles: { at: [number, number, number]; color: string }[] = [];
+  const bulbs: { at: THREE.Vector3; phase: number }[] = [];
+  TIERS.forEach(([base, radius, height], tier) => {
+    const count = 12 - tier * 2;
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + random() * 0.6) / count) * Math.PI * 2;
+      const up = 0.12 + random() * 0.42;
+      const reach = radius * (1 - up) + 0.03;
+      baubles.push({
+        at: [Math.cos(angle) * reach, base + height * up, Math.sin(angle) * reach],
+        color: BAUBLES[(i + tier) % BAUBLES.length],
+      });
+    }
+    for (let i = 0; i < count + 2; i++) {
+      const angle = ((i + 0.5 + random() * 0.4) / (count + 2)) * Math.PI * 2;
+      const up = 0.03 + (i % 2) * 0.05;
+      const reach = radius * (1 - up) + 0.02;
+      bulbs.push({
+        at: new THREE.Vector3(Math.cos(angle) * reach, base + height * up, Math.sin(angle) * reach),
+        phase: random() * Math.PI * 2,
+      });
+    }
+  });
+  return { baubles, bulbs };
+}
+const { baubles: HUNG, bulbs: LIGHTS } = decorate();
 
-  const { baubles, bulbs, star } = useMemo(() => {
-    const random = seeded(12);
-    const baubles: { at: [number, number, number]; color: string }[] = [];
-    const bulbs: { at: THREE.Vector3; phase: number }[] = [];
-    TIERS.forEach(([base, radius, height], tier) => {
-      // The tree is seen from every side as the planet turns, so it is decorated all the way round.
-      const count = 12 - tier * 2;
-      for (let i = 0; i < count; i++) {
-        const angle = ((i + random() * 0.6) / count) * Math.PI * 2;
-        const up = 0.12 + random() * 0.42;
-        const reach = radius * (1 - up) + 0.03;
-        baubles.push({
-          at: [Math.cos(angle) * reach, base + height * up, Math.sin(angle) * reach],
-          color: BAUBLES[(i + tier) % BAUBLES.length],
-        });
-      }
-      for (let i = 0; i < count + 2; i++) {
-        const angle = ((i + 0.5 + random() * 0.4) / (count + 2)) * Math.PI * 2;
-        const up = 0.03 + (i % 2) * 0.05;
-        const reach = radius * (1 - up) + 0.02;
-        bulbs.push({
-          at: new THREE.Vector3(Math.cos(angle) * reach, base + height * up, Math.sin(angle) * reach),
-          phase: random() * Math.PI * 2,
-        });
-      }
-    });
+// A Christmas tree in tiers, hung with baubles, with a star on top. Its lights are apart, in Bulbs.
+export function Tree() {
+  const star = useMemo(() => {
     const star = new THREE.ExtrudeGeometry(starShape(0.34, 0.15), {
       depth: 0.1,
       bevelEnabled: true,
       bevelSize: 0.03,
       bevelThickness: 0.03,
-      bevelSegments: 3,
+      bevelSegments: 2,
     });
     star.translate(0, 0, -0.05);
-    return { baubles, bulbs, star };
+    return star;
   }, []);
-
-  const lit = useMemo(() => new THREE.Color("#ffe9a8"), []);
-  const dim = useMemo(() => new THREE.Color("#b9812c"), []);
-  const color = useMemo(() => new THREE.Color(), []);
-  const placed = useRef(false);
-
-  useFrame(({ clock }) => {
-    const mesh = lights.current;
-    if (!mesh) return;
-    if (!placed.current) {
-      const matrix = new THREE.Matrix4();
-      bulbs.forEach((bulb, index) => mesh.setMatrixAt(index, matrix.makeTranslation(bulb.at.x, bulb.at.y, bulb.at.z)));
-      mesh.instanceMatrix.needsUpdate = true;
-      placed.current = true;
-    }
-    bulbs.forEach((bulb, index) => {
-      // Each bulb is on for most of its turn, then off for a moment.
-      const on = still || Math.sin(clock.elapsedTime * 1.7 + bulb.phase) > -0.35;
-      mesh.setColorAt(index, color.copy(on ? lit : dim));
-    });
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  });
-
   const top = TIERS[TIERS.length - 1];
 
   return (
-    <group position={position} scale={scale}>
+    <group>
       <mesh castShadow position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[0.17, 0.2, 0.6, 20]} />
+        <cylinderGeometry args={[0.17, 0.2, 0.6, 16]} />
         <Clay color="#7a4a2b" roughness={0.85} clearcoat={0} />
       </mesh>
       {TIERS.map(([base, radius, height]) => (
         <mesh key={base} castShadow receiveShadow position={[0, base + height / 2, 0]}>
-          <coneGeometry args={[radius, height, 48]} />
+          <coneGeometry args={[radius, height, 36]} />
           <Clay color="#23704e" roughness={0.78} clearcoat={0.08} />
         </mesh>
       ))}
-      {baubles.map(({ at, color }, index) => (
+      {HUNG.map(({ at, color }, index) => (
         <mesh key={index} castShadow position={at}>
-          <sphereGeometry args={[0.105, 20, 16]} />
+          <sphereGeometry args={[0.105, 14, 10]} />
           <Clay color={color} roughness={0.25} clearcoat={0.8} />
         </mesh>
       ))}
-      <instancedMesh ref={lights} args={[undefined, undefined, bulbs.length]} frustumCulled={false}>
-        <sphereGeometry args={[0.05, 10, 8]} />
-        <meshBasicMaterial toneMapped={false} />
-      </instancedMesh>
       <mesh castShadow geometry={star} position={[0, top[0] + top[2] + 0.22, 0]}>
         <Clay color="#f6c453" roughness={0.3} clearcoat={0.7} />
       </mesh>
     </group>
+  );
+}
+
+const LIT = new THREE.Color("#ffe9a8");
+const DIM = new THREE.Color("#b9812c");
+
+// The tree's small lights, which twinkle.
+export function Bulbs() {
+  const still = useContext(StillContext);
+  const lights = useRef<THREE.InstancedMesh>(null);
+  // Which of them were on when last looked at.
+  const last = useRef<boolean[]>([]);
+
+  useLayoutEffect(() => {
+    const matrix = new THREE.Matrix4();
+    LIGHTS.forEach(({ at }, index) => {
+      lights.current!.setMatrixAt(index, matrix.makeTranslation(at.x, at.y, at.z));
+      lights.current!.setColorAt(index, LIT);
+    });
+  }, []);
+
+  useFrame(({ clock }) => {
+    const mesh = lights.current;
+    if (!mesh?.instanceColor) return;
+    LIGHTS.forEach((bulb, index) => {
+      // Each bulb is on for most of its turn, then off for a moment.
+      const on = still || Math.sin(clock.elapsedTime * 1.7 + bulb.phase) > -0.35;
+      if (last.current[index] === on) return;
+      last.current[index] = on;
+      mesh.setColorAt(index, on ? LIT : DIM);
+      mesh.instanceColor!.needsUpdate = true;
+    });
+  });
+
+  return (
+    <instancedMesh ref={lights} args={[undefined, undefined, LIGHTS.length]} frustumCulled={false}>
+      <sphereGeometry args={[0.05, 8, 6]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
   );
 }
 

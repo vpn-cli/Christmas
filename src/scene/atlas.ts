@@ -39,6 +39,9 @@ export type Country = {
   // Its name, written on the sea: where the middle of the word is, how tall its letters are in
   // degrees of the planet, and how far it is tilted, as a sticker stuck on by hand is.
   name: { text: string; at: Spot; tall: number; tilt: number };
+  // A place on it to pick out: a ring of light on the ground round it, that wide and deep in
+  // degrees of the planet, and its own name.
+  mark?: { at: Spot; wide: number; deep: number; name: { text: string; at: Spot; tall: number; tilt: number } };
 };
 
 // India, by its own official outline. It lies to the right of the friends' path, which crosses its
@@ -107,15 +110,21 @@ export const INDIA: Country = {
 };
 
 // Japan: its four main islands, and Sado. It lies to the left of the path, on the far side of the
-// planet from India, so that one of the two is in sight most of the time. Its name is on the
-// Pacific, in the path.
+// planet from India, so that one of the two is in sight most of the time, and far enough out that
+// the college at Ōokayama is clear of the friends. Its name is on the Pacific.
 export const JAPAN: Country = {
-  at: { round: 216, aside: -38 },
+  at: { round: 216, aside: -51 },
   middle: [137.7, 38.3],
-  scale: 3.4,
-  reach: 36,
-  clear: 33,
-  name: { text: "JAPAN", at: [144.6, 32.6], tall: 5.4, tilt: 4 },
+  scale: 3.9,
+  reach: 46,
+  clear: 40,
+  name: { text: "JAPAN", at: [144.4, 28.35], tall: 5.4, tilt: 4 },
+  mark: {
+    at: [139.68, 35.45],
+    wide: 21,
+    deep: 11,
+    name: { text: "Ōokayama", at: [142.9, 30.7], tall: 3, tilt: 3 },
+  },
   coasts: [
     // Hokkaido
     [
@@ -171,8 +180,8 @@ export const JAPAN: Country = {
 
 export const COUNTRIES = [INDIA, JAPAN];
 
-// The ground at a country's middle: the way out, the way east, and the way north.
-function frame(at: Place) {
+// The ground at a place: the way out, the way east, and the way north, as its country's map has them.
+export function frame(at: Place) {
   const a = at.aside * DEG;
   const r = at.round * DEG;
   return {
@@ -265,24 +274,51 @@ function draw(country: Country) {
     land.closePath();
   }
 
-  // The name, set so its capitals are as tall as asked.
-  const { text, at, tall, tilt } = country.name;
-  const [nameX, nameY] = point(at);
-  ctx.font = `${DISPLAY_FACE}, "Nunito Variable", system-ui, sans-serif`;
-  const rise = ctx.measureText(text).actualBoundingBoxAscent || 70;
-  const grown = (tall * FINE) / rise;
-  const write = (pen: CanvasRenderingContext2D, paint: () => void) => {
-    pen.save();
-    pen.translate(nameX, nameY);
-    pen.rotate(tilt * DEG);
-    pen.scale(grown, grown);
-    pen.font = ctx.font;
-    pen.textAlign = "center";
-    pen.lineJoin = "round";
-    paint();
-    pen.restore();
-  };
-  const widths = { edge: (EDGE * 0.9 * 2 * FINE) / grown, line: (LINE * 0.9 * 2 * FINE) / grown };
+  // The names, each set so its capitals are as tall as asked.
+  const names = [country.name, ...(country.mark ? [country.mark.name] : [])].map((name) => {
+    const [x, y] = point(name.at);
+    ctx.font = `${DISPLAY_FACE}, "Nunito Variable", system-ui, sans-serif`;
+    const face = ctx.font;
+    const rise = ctx.measureText("A").actualBoundingBoxAscent || 70;
+    const grown = (name.tall * FINE) / rise;
+    // A smaller name has a finer edge.
+    const weight = Math.sqrt(name.tall / country.name.tall) * 0.9;
+    return {
+      text: name.text,
+      rise,
+      edge: (EDGE * weight * 2 * FINE) / grown,
+      line: (LINE * weight * 2 * FINE) / grown,
+      write(pen: CanvasRenderingContext2D, paint: () => void) {
+        pen.save();
+        pen.translate(x, y);
+        pen.rotate(name.tilt * DEG);
+        pen.scale(grown, grown);
+        pen.font = face;
+        pen.textAlign = "center";
+        pen.lineJoin = "round";
+        paint();
+        pen.restore();
+      },
+    };
+  });
+
+  // The ring of light, under everything: a soft warm patch with a bright rim.
+  if (country.mark) {
+    const { at, wide, deep } = country.mark;
+    const [x, y] = point(at);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, deep / wide);
+    const light = ctx.createRadialGradient(0, 0, wide * 0.55 * FINE, 0, 0, wide * FINE);
+    light.addColorStop(0, "rgb(255 226 130 / 0.95)");
+    light.addColorStop(0.72, "rgb(255 214 98 / 0.62)");
+    light.addColorStop(1, "rgb(255 214 98 / 0)");
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.arc(0, 0, wide * FINE, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   // The shadow first: the land and the name with their edges, cut out in one flat tone and laid a
   // little down and to the right.
@@ -294,11 +330,13 @@ function draw(country: Country) {
   pen.lineWidth = EDGE * 2 * FINE;
   pen.fill(land);
   pen.stroke(land);
-  write(pen, () => {
-    pen.lineWidth = widths.edge;
-    pen.strokeText(text, 0, rise / 2);
-    pen.fillText(text, 0, rise / 2);
-  });
+  for (const { write, text, rise, edge } of names) {
+    write(pen, () => {
+      pen.lineWidth = edge;
+      pen.strokeText(text, 0, rise / 2);
+      pen.fillText(text, 0, rise / 2);
+    });
+  }
   ctx.globalAlpha = 0.36;
   ctx.drawImage(cut, DROP * 0.6 * FINE, DROP * FINE);
   ctx.globalAlpha = 1;
@@ -334,18 +372,28 @@ function draw(country: Country) {
   };
   dab(country.woods, "rgb(58 140 96 / 0.75)");
   dab(country.snows, "rgb(255 253 248 / 0.95)");
+  if (country.mark) {
+    const { at, wide, deep } = country.mark;
+    const [x, y] = point(at);
+    ctx.fillStyle = "rgb(255 217 104 / 0.6)";
+    ctx.beginPath();
+    ctx.ellipse(x, y, wide * 0.8 * FINE, deep * 0.8 * FINE, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 
-  write(ctx, () => {
-    ctx.strokeStyle = PAPER;
-    ctx.lineWidth = widths.edge;
-    ctx.strokeText(text, 0, rise / 2);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = widths.line;
-    ctx.strokeText(text, 0, rise / 2);
-    ctx.fillStyle = "#d2352f";
-    ctx.fillText(text, 0, rise / 2);
-  });
+  for (const { write, text, rise, edge, line } of names) {
+    write(ctx, () => {
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = edge;
+      ctx.strokeText(text, 0, rise / 2);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = line;
+      ctx.strokeText(text, 0, rise / 2);
+      ctx.fillStyle = text === country.name.text ? "#d2352f" : "#f6c453";
+      ctx.fillText(text, 0, rise / 2);
+    });
+  }
 
   return ctx.getImageData(0, 0, size, size);
 }

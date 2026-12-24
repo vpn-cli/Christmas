@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Clay } from "../figure/kit";
 import { DISPLAY_FACE } from "./atlas";
+import { UNDER, ball, block, joined, standing, type Solid } from "./solids";
 
 // The main building of IIT Kharagpur as a small model, after photographs of its front: the white
 // frame with its row of tall pillars and the institute's name across the top, the porch in front,
@@ -10,23 +10,6 @@ import { DISPLAY_FACE } from "./atlas";
 // round lawn with the bust in front. For Christmas its windows are lit, there is snow on its roofs
 // and a wreath on the tower, and its name is on a board on the roof.
 // One unit is half the width of the frame; the front faces +z and the ground is at y = 0.
-
-type Solid = THREE.BufferGeometry;
-
-// A block: how wide, tall and deep it is, and where the middle of its base is.
-function block(wide: number, tall: number, deep: number, x: number, y: number, z: number): Solid {
-  return new THREE.BoxGeometry(wide, tall, deep).translate(x, y + tall / 2, z);
-}
-// A block that stands on the ground. The planet is round, so the ground falls away from under a
-// building: what stands on it goes on down this far, and reaches it everywhere.
-const UNDER = 0.44;
-function standing(wide: number, tall: number, deep: number, x: number, z: number): Solid {
-  return block(wide, tall + UNDER, deep, x, -UNDER, z);
-}
-// A ball, squashed to a size.
-function ball(wide: number, tall: number, deep: number, x: number, y: number, z: number): Solid {
-  return new THREE.SphereGeometry(0.5, 16, 12).scale(wide, tall, deep).translate(x, y, z);
-}
 
 // Where the front of the frame is, and of the wall set back behind its pillars.
 const FRONT = 0.35;
@@ -144,19 +127,18 @@ function build() {
   // The flagpole on the roof.
   shade.push(new THREE.CylinderGeometry(0.011, 0.011, POLE, 8).translate(0.76, 1.135 + POLE / 2, 0));
 
-  const merged = (solids: Solid[]) => mergeGeometries(solids.map((solid) => (solid.index ? solid.toNonIndexed() : solid)));
   return {
-    white: merged(white),
-    shade: merged(shade),
-    tan: merged(tan),
-    porch: merged(porch),
-    glass: merged(glass),
-    green: merged(green),
-    bed: merged(bed),
-    red: merged(red),
-    gold: merged(gold),
-    snow: merged(snow),
-    bronze: merged(bronze),
+    white: joined(white),
+    shade: joined(shade),
+    tan: joined(tan),
+    porch: joined(porch),
+    glass: joined(glass),
+    green: joined(green),
+    bed: joined(bed),
+    red: joined(red),
+    gold: joined(gold),
+    snow: joined(snow),
+    bronze: joined(bronze),
   };
 }
 
@@ -181,24 +163,12 @@ function lettering(text: string, ink: string, paper: string | null, style: strin
   return texture;
 }
 
-// Whether the card's display face is ready to draw with. A picture painted before it is ready gets
-// another face, so whoever paints one paints it again when this turns true.
-export function useDisplayFace() {
-  const [ready, setReady] = useState(() => document.fonts.check(DISPLAY_FACE));
-  useEffect(() => {
-    if (ready) return;
-    let live = true;
-    const done = () => live && setReady(true);
-    document.fonts.load(DISPLAY_FACE).then(done, done);
-    return () => {
-      live = false;
-    };
-  }, [ready]);
-  return ready;
-}
+// The card's display face, that tall.
+export const displayFace = (tall: number) =>
+  `${DISPLAY_FACE.replace("100px", `${tall}px`)}, "Nunito Variable", system-ui, sans-serif`;
 
-// The board with the college's name: red letters on cream.
-function paintBoard() {
+// A board with a college's name on it: red letters on cream.
+export function paintBoard(paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
   canvas.width = 880;
   canvas.height = 240;
@@ -206,10 +176,9 @@ function paintBoard() {
   ctx.fillStyle = "#fff7e6";
   ctx.fillRect(0, 0, 880, 240);
   ctx.fillStyle = "#c63a32";
-  ctx.font = `${DISPLAY_FACE.replace("100px", "118px")}, "Nunito Variable", system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("IIT Kharagpur", 440, 128, 810);
+  paint(ctx);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
@@ -296,126 +265,18 @@ export function Flag({ kind, size = 0.2, pole }: { kind: "india" | "japan"; size
   );
 }
 
-// Mount Fuji's shape: sides that sweep up hollow to a flat top, and a cap of snow with a ragged edge.
-function buildFuji() {
-  const tall = 0.3;
-  const wide = (up: number) => 0.042 + 0.21 * Math.pow(1 - up / tall, 1.7);
-  const side: THREE.Vector2[] = [];
-  for (let step = 0; step <= 18; step++) side.push(new THREE.Vector2(wide((step / 18) * tall), (step / 18) * tall));
-  side.push(new THREE.Vector2(0, tall));
-  const mountain = new THREE.LatheGeometry(side, 44);
-
-  // The snow lies a little proud of the mountain, down to a line that dips and rises round it.
-  const around = 44;
-  const rows = 5;
-  const positions: number[] = [];
-  const indices: number[] = [];
-  for (let step = 0; step <= around; step++) {
-    const turn = (step / around) * Math.PI * 2;
-    const low = tall * (0.6 + (step % 2 ? 0.075 : -0.06));
-    for (let row = 0; row <= rows; row++) {
-      const up = low + ((tall - low) * row) / rows;
-      const radius = wide(up) + 0.006;
-      positions.push(Math.cos(turn) * radius, up + 0.004, Math.sin(turn) * radius);
-      if (step < around && row < rows) {
-        const a = step * (rows + 1) + row;
-        const b = a + rows + 1;
-        indices.push(a, a + 1, b, b, a + 1, b + 1);
-      }
-    }
-  }
-  const middle = positions.length / 3;
-  positions.push(0, tall + 0.006, 0);
-  for (let step = 0; step < around; step++) {
-    indices.push(step * (rows + 1) + rows, middle, (step + 1) * (rows + 1) + rows);
-  }
-  const snow = new THREE.BufferGeometry();
-  snow.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  snow.setIndex(indices);
-  snow.computeVertexNormals();
-  return { mountain, snow };
-}
-
-// Mount Fuji, small.
-export function Fuji() {
-  const shapes = useMemo(buildFuji, []);
-  return (
-    <group>
-      <mesh castShadow receiveShadow geometry={shapes.mountain}>
-        <meshPhysicalMaterial color="#6f8fc7" roughness={0.75} clearcoat={0.05} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={shapes.snow}>
-        <meshStandardMaterial color="#fffdf8" roughness={1} side={THREE.DoubleSide} />
-      </mesh>
-    </group>
-  );
-}
-
-// A red shrine gate, with a little snow along its top.
-export function Torii() {
-  return (
-    <group>
-      {[-1, 1].map((side) => (
-        <mesh key={side} castShadow position={[side * 0.2, 0.19, 0]} rotation={[0, 0, side * 0.05]}>
-          <cylinderGeometry args={[0.028, 0.034, 0.54, 14]} />
-          <Clay color="#d2352f" roughness={0.45} />
-        </mesh>
-      ))}
-      <mesh castShadow position={[0, 0.33, 0]}>
-        <boxGeometry args={[0.5, 0.045, 0.04]} />
-        <Clay color="#d2352f" roughness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.39, 0]}>
-        <boxGeometry args={[0.05, 0.08, 0.03]} />
-        <Clay color="#d2352f" roughness={0.45} />
-      </mesh>
-      <mesh castShadow position={[0, 0.455, 0]}>
-        <boxGeometry args={[0.66, 0.055, 0.07]} />
-        <Clay color="#d2352f" roughness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.497, 0]}>
-        <boxGeometry args={[0.72, 0.03, 0.085]} />
-        <Clay color="#2b2629" roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 0.515, 0]} scale={[0.66, 0.035, 0.08]}>
-        <sphereGeometry args={[0.5, 16, 10]} />
-        <meshStandardMaterial color="#fffdf8" roughness={1} />
-      </mesh>
-    </group>
-  );
-}
-
-// A cherry tree in blossom.
-export function Sakura() {
-  return (
-    <group>
-      <mesh castShadow position={[0, 0.1, 0]} rotation={[0, 0, 0.08]}>
-        <cylinderGeometry args={[0.03, 0.048, 0.34, 10]} />
-        <Clay color="#6b4a36" roughness={0.85} clearcoat={0} />
-      </mesh>
-      {[
-        [0, 0.42, 0, 0.2],
-        [-0.14, 0.33, 0.04, 0.14],
-        [0.14, 0.35, -0.03, 0.15],
-        [0.02, 0.32, 0.13, 0.13],
-        [-0.02, 0.34, -0.13, 0.13],
-      ].map(([x, y, z, radius], index) => (
-        <mesh key={index} castShadow position={[x, y, z]}>
-          <sphereGeometry args={[radius, 16, 12]} />
-          <Clay color={index % 2 ? "#ffc3d8" : "#f7a3c2"} roughness={0.8} clearcoat={0.05} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 export function College() {
   const parts = useMemo(build, []);
   const name = useMemo(() => lettering("INDIAN  INSTITUTE  OF  TECHNOLOGY", "#3a3530", null, "800"), []);
   const motto = useMemo(() => lettering("Dedicated to the service of the Nation", "#4a3a30", "#f1e6d2", "italic 700"), []);
-  const face = useDisplayFace();
-  const board = useMemo(paintBoard, [face]);
-  useEffect(() => () => board.dispose(), [board]);
+  const board = useMemo(
+    () =>
+      paintBoard((ctx) => {
+        ctx.font = displayFace(118);
+        ctx.fillText("IIT Kharagpur", 440, 128, 810);
+      }),
+    []
+  );
 
   return (
     <group>
