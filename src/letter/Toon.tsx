@@ -582,7 +582,7 @@ function Head({ look, face }: { look: Look; face: Face }) {
   const hair = look.hair.color;
   const brow = face === "ready" ? -9 : -11;
   const glasses = look.glasses;
-  const soft = look.smile === "soft";
+  const soft = look.closedOnSticker;
 
   return (
     <>

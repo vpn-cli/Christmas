@@ -433,24 +433,21 @@ export function Figure({
                 </mesh>
               ))}
 
-              {/* A wide, open smile, or a soft one with the lips together */}
-              {look.smile === "soft" ? (
-                <mesh geometry={kit.softSmile}>
-                  <meshStandardMaterial color="#5b2620" roughness={0.6} side={THREE.DoubleSide} />
+              {/* A wide, open smile */}
+              {look.lips && (
+                <mesh geometry={kit.lips}>
+                  <Clay color={look.lips} roughness={0.5} clearcoat={0.3} />
                 </mesh>
-              ) : (
-                <>
-                  <mesh geometry={kit.mouth}>
-                    <Clay color="#74292a" roughness={0.6} clearcoat={0} />
-                  </mesh>
-                  <mesh geometry={kit.tongue}>
-                    <Clay color="#e58a80" roughness={0.45} />
-                  </mesh>
-                  <mesh geometry={kit.teeth}>
-                    <Clay color="#fffaf2" roughness={0.3} clearcoat={0.5} />
-                  </mesh>
-                </>
               )}
+              <mesh geometry={kit.mouth}>
+                <Clay color="#74292a" roughness={0.6} clearcoat={0} />
+              </mesh>
+              <mesh geometry={kit.tongue}>
+                <Clay color="#e58a80" roughness={0.45} />
+              </mesh>
+              <mesh geometry={kit.teeth}>
+                <Clay color="#fffaf2" roughness={0.3} clearcoat={0.5} />
+              </mesh>
 
               {/* A moustache, and a short beard: thin along the jaw, thick on the chin */}
               {look.beard && (

@@ -11,8 +11,10 @@ export type Look = {
   hair: { spec: HairSpec; color: string; deep: string };
   brow: string;
   lashes?: boolean;
-  // The mouth: a wide open smile unless it is a soft one, with the lips together.
-  smile?: "open" | "soft";
+  // On the drawn sticker in the letter, the smile keeps its lips together.
+  closedOnSticker?: boolean;
+  // The colour of the lips, where they show round the smile.
+  lips?: string;
   moustache?: boolean;
   // A short beard: thick on the chin, thin along the jaw and beside the mouth.
   beard?: boolean;
@@ -68,8 +70,8 @@ export const VIPIN: Look = {
 };
 
 // Arnana, from her photos: very long dark hair parted in the middle, wavy toward its ends, big
-// thin round wire glasses, a soft smile with the lips together, and a soft pink rabbit hat she
-// wears in one of them, here as earmuffs.
+// thin round wire glasses, a big smile, and a soft pink rabbit hat she wears in one of them, here as
+// earmuffs.
 export const ARNANA: Look = {
   skin: "#eab896",
   skinDeep: "#d39b79",
@@ -78,7 +80,8 @@ export const ARNANA: Look = {
   hair: { spec: ARNANA_HAIR, color: "#2a1a17", deep: "#190f0d" },
   brow: "#26150f",
   lashes: true,
-  smile: "soft",
+  closedOnSticker: true,
+  lips: "#d9707a",
   glasses: { color: "#b98f52", style: "wire" },
   // Pink, with red and black: the heart jumper, short enough for the skirt to sit at her waist, a
   // red scarf, a pleated skirt a shade deeper than the jumper with its cream in a band at the hem,

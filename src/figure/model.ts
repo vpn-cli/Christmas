@@ -469,23 +469,22 @@ function buildBeard(surface: Surface) {
   };
 }
 
-// A soft smile with the lips together: a line that turns up at its ends.
-function buildSoftSmile(surface: Surface) {
+// The lips round an open smile: a soft line that thins out at the corners.
+function buildLips(surface: Surface) {
+  const rim = smileShape(0.3, -0.43, 0.075, 0.27).getSpacedPoints(48).slice(0, -1);
   const geometry = strand(
-    [
-      [-0.3, -0.468],
-      [-0.2, -0.545],
-      [0, -0.588],
-      [0.2, -0.545],
-      [0.3, -0.468],
-    ].map(([x, y]) => v(x, y, surface(x, y))),
-    (t) => 0.028 * Math.sqrt(Math.max(0.04, Math.sin(t * Math.PI))),
-    { steps: 48, sides: 12 }
+    rim.map(({ x, y }) => v(x, y, surface(x, y))),
+    (t) => {
+      const { x } = rim[Math.round(t * rim.length) % rim.length];
+      return 0.024 * Math.sqrt(Math.max(0.12, 1 - (x / 0.31) ** 2));
+    },
+    { steps: 96, sides: 10, loop: true }
   );
+  // It lies on the face, only a little proud of it.
   const position = geometry.getAttribute("position");
   for (let i = 0; i < position.count; i++) {
     const skin = surface(position.getX(i), position.getY(i));
-    position.setZ(i, skin + 0.004 + Math.max(0, position.getZ(i) - skin) * 0.3);
+    position.setZ(i, skin + Math.max(0, position.getZ(i) - skin) * 0.55);
   }
   geometry.computeVertexNormals();
   return geometry;
@@ -833,7 +832,7 @@ export function buildKit() {
     blush: buildBlush(face),
     lashes: buildLashes(face),
     muffs: buildMuffs(),
-    softSmile: buildSoftSmile(face),
+    lips: buildLips(face),
     mouth: pressed(smileShape(0.3, -0.43, 0.075, 0.27), face, 0.006, 0),
     teeth: pressed(smileShape(0.268, -0.447, 0.07, 0.115), face, 0.006, 0.006),
     tongue: pressed(oval(0, -0.632, 0.13, 0.048), face, 0.006, 0.005),
