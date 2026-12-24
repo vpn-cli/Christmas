@@ -77,3 +77,48 @@ function Holly() {
     </>
   );
 }
+
+function Bauble() {
+  return (
+    <>
+      <circle cx="50" cy="15" r="5.5" fill="none" stroke={AMBER} strokeWidth="3" />
+      <rect x="42.5" y="20" width="15" height="12" rx="3" fill={GOLD} />
+      <circle cx="50" cy="59" r="28" fill={RED} />
+      <path
+        d="M24 59l6.5-7 6.5 7 6.5-7 6.5 7 6.5-7 6.5 7 6.5-7 6.5 7"
+        fill="none"
+        stroke={CREAM}
+        strokeWidth="4"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <g fill={GOLD}>
+        <circle cx="38" cy="43" r="2.8" />
+        <circle cx="50" cy="40" r="2.8" />
+        <circle cx="62" cy="43" r="2.8" />
+        <circle cx="38" cy="74" r="2.8" />
+        <circle cx="50" cy="77" r="2.8" />
+        <circle cx="62" cy="74" r="2.8" />
+      </g>
+    </>
+  );
+}
+
+function Star() {
+  return (
+    <>
+      <path
+        d="M50 12L60.6 37.4 88 39.6 67.1 57.6 73.5 84.4 50 70 26.5 84.4 32.9 57.6 12 39.6 39.4 37.4Z"
+        fill={GOLD}
+        stroke={GOLD}
+        strokeWidth="7"
+        strokeLinejoin="round"
+      />
+      <circle cx="39" cy="55.5" r="3.2" fill={PINK} />
+      <circle cx="61" cy="55.5" r="3.2" fill={PINK} />
+      <circle cx="44" cy="49" r="2.5" fill={INK} />
+      <circle cx="56" cy="49" r="2.5" fill={INK} />
+      <path d="M44 56q6 5.5 12 0" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+    </>
+  );
+}
