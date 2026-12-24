@@ -70,6 +70,18 @@ export function joined(soft: number, ...fields: Field[]): Field {
   };
 }
 
+// Several shapes side by side, each keeping its own edge.
+export function beside(...fields: Field[]): Field {
+  return (x, y, z) => {
+    let nearest = fields[0](x, y, z);
+    for (let i = 1; i < fields.length; i++) {
+      const next = fields[i](x, y, z);
+      if (next < nearest) nearest = next;
+    }
+    return nearest;
+  };
+}
+
 // A shape with room pressed into it for another, and that much space between the two. The larger `soft`
 // is, the rounder the edge that leaves.
 export const pressedBy = (field: Field, other: Field, space: number, soft: number): Field => {
@@ -78,6 +90,15 @@ export const pressedBy = (field: Field, other: Field, space: number, soft: numbe
   const both = joined(soft, outside, room);
   return (x, y, z) => -both(x, y, z);
 };
+
+// A shape that takes long to work out, worked out only within `reach` of a simpler one that it is cut
+// from. Farther off than that the simpler one is near enough.
+export const within =
+  (reach: number, simple: Field, whole: Field): Field =>
+  (x, y, z) => {
+    const far = simple(x, y, z);
+    return far > reach ? far : whole(x, y, z);
+  };
 
 const STEP = 0.004;
 // Which way is straight out from the skin.

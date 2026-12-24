@@ -20,7 +20,7 @@ export const FOREARM = 0.55;
 
 // Where the two wrists are when hands hold each other, across and up from the middle of the hold. The
 // nearer hand's is on the left. A hold the other way round is its mirror.
-export const WRIST = { x: 0.29, y: 0.17 };
+export const WRIST = { x: 0.18, y: 0.17 };
 
 // The height of the hips, where the legs swing from.
 export const HIP = -2.75;

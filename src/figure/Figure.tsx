@@ -656,14 +656,15 @@ export function Figure({
                   {arm === "free" ? (
                     <mesh castShadow geometry={kit.hands.open} scale={[side, 1, 1]} material={palm} />
                   ) : (
-                    // Two hands that hold are made round the middle of the hold, the nearer one on its left
-                    // there. For the one on the right, the hold is turned about.
+                    // A hand that holds is made round the middle of the hold, as if it were the nearer one of a
+                    // hold it is on the left of. The farther one is turned about to where it belongs, and a
+                    // hold the other way round is its mirror: a left hand for a right one.
                     <mesh
                       castShadow
                       receiveShadow
                       geometry={kit.hands[arm]}
                       position={[side * WRIST.x, -WRIST.y, 0]}
-                      scale={[arm === "nearer" ? side : -side, 1, 1]}
+                      scale={[side, 1, arm === "nearer" ? 1 : -1]}
                       material={palm}
                     />
                   )}
