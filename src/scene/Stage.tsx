@@ -143,3 +143,23 @@ function Target({ onPoke }: { onPoke: () => void }) {
     </mesh>
   );
 }
+
+// Keeps someone's name tag, which is a button on the page, at a point in the scene.
+function Anchor({ tag, at }: { tag: () => HTMLElement | null | undefined; at: [number, number, number] }) {
+  const point = useRef<THREE.Group>(null);
+  const seen = useMemo(() => new THREE.Vector3(), []);
+  const last = useRef("");
+
+  useFrame(({ camera, size }) => {
+    const node = tag();
+    if (!node || !point.current) return;
+    point.current.getWorldPosition(seen).project(camera);
+    const place = `${(((seen.x + 1) / 2) * size.width).toFixed(1)}px ${(((1 - seen.y) / 2) * size.height).toFixed(1)}px`;
+    if (place !== last.current) {
+      node.style.translate = place;
+      last.current = place;
+    }
+  });
+
+  return <group ref={point} position={at} />;
+}
