@@ -184,3 +184,36 @@ function paintMap() {
   texture.anisotropy = 8;
   return texture;
 }
+
+// A ball whose map wraps round the way the planet turns, with its seams at the two sides.
+function buildBall() {
+  const rows = 64;
+  const columns = 128;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row++) {
+    const polar = (row / rows) * Math.PI;
+    for (let column = 0; column <= columns; column++) {
+      const round = (column / columns) * Math.PI * 2;
+      const x = Math.cos(polar);
+      const y = Math.sin(polar) * Math.cos(round);
+      const z = Math.sin(polar) * Math.sin(round);
+      positions.push(x * RADIUS, y * RADIUS, z * RADIUS);
+      normals.push(x, y, z);
+      uvs.push(column / columns, 1 - row / rows);
+      if (row < rows && column < columns) {
+        const a = row * (columns + 1) + column;
+        const b = a + columns + 1;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  return geometry;
+}
