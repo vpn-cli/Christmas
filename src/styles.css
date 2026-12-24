@@ -484,3 +484,90 @@ img.sticker__art {
   translate: 0 2px;
   box-shadow: 0 1px 0 var(--ink);
 }
+
+/* The envelope under the greeting. The letter is inside. */
+.envelope {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9vw;
+  margin-top: 3.2vh;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.4s ease-out 1.7s;
+}
+
+.is-open .envelope {
+  opacity: 1;
+}
+
+.envelope__art {
+  flex: none;
+  width: min(7.2vw, 16.5vh);
+  height: auto;
+  overflow: visible;
+  rotate: -7deg;
+  filter: drop-shadow(0 4px 0 rgb(74 23 20 / 0.42));
+  /* Every so often it gives a little shake, to be noticed. */
+  animation: nudge 4.2s var(--ease-out) 4s infinite;
+}
+
+.envelope__label {
+  padding: 2px 14px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: min(1.75vw, 4vh);
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 var(--ink);
+  rotate: 2deg;
+  transition: translate 0.15s var(--ease-out);
+}
+
+.envelope:hover .envelope__art {
+  animation: none;
+  rotate: -2deg;
+  translate: 0 -3px;
+  transition:
+    rotate 0.3s var(--ease-out),
+    translate 0.3s var(--ease-out);
+}
+
+.envelope:active .envelope__label {
+  translate: 0 2px;
+}
+
+@keyframes nudge {
+  0%,
+  84%,
+  100% {
+    rotate: -7deg;
+  }
+  88% {
+    rotate: -14deg;
+  }
+  92% {
+    rotate: -1deg;
+  }
+  96% {
+    rotate: -10deg;
+  }
+}
+
+@media (max-aspect-ratio: 5/4) {
+  .envelope {
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .envelope__art {
+    width: 68px;
+  }
+
+  .envelope__label {
+    font-size: 1.2rem;
+  }
+}
