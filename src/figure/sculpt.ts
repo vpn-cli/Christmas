@@ -31,3 +31,69 @@ function sample(sections: Section[], y: number): [number, number, number, number
   };
   return [value(1), value(2), value(3), value(4)];
 }
+
+// A swelling on the front of a body: where it is, how far across, and how far it stands out.
+export type Bump = { x: number; y: number; size: number; push: number };
+
+// Sections run from top to bottom. Bumps push the surface forward around a point.
+export function sculpt(sections: Section[], { closed = false, bumps = [] as Bump[] } = {}) {
+  const top = sections[0][0];
+  const bottom = sections[sections.length - 1][0];
+  const rows = 96;
+  const columns = 96;
+
+  // With closed ends, the widths are multiplied by a rounded cap so the surface meets in a point.
+  const cap = (y: number) => {
+    if (!closed) return 1;
+    const s = Math.abs(((y - bottom) / (top - bottom)) * 2 - 1);
+    return Math.pow(Math.max(0, 1 - Math.pow(s, 3)), 1 / 3);
+  };
+
+  const pushAt = (x: number, y: number) =>
+    bumps.reduce(
+      (sum, bump) =>
+        sum + bump.push * Math.exp(-((x - bump.x) ** 2 + (y - bump.y) ** 2) / (bump.size * bump.size)),
+      0
+    );
+
+  const frontAt = (x: number, y: number) => {
+    const [width, front, , square] = sample(sections, y);
+    const ratio = Math.min(1, Math.abs(x) / (width * cap(y)));
+    return front * cap(y) * Math.pow(1 - Math.pow(ratio, square), 1 / square) + pushAt(x, y);
+  };
+
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row++) {
+    const v = row / rows;
+    const y = closed
+      ? (top + bottom) / 2 + ((top - bottom) / 2) * Math.cos(v * Math.PI)
+      : top + (bottom - top) * v;
+    const [width, front, back, square] = sample(sections, y);
+    const round = cap(y);
+    for (let column = 0; column <= columns; column++) {
+      // Start at the back, so the seam is never seen.
+      const angle = -Math.PI / 2 + (column / columns) * Math.PI * 2;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const x = width * round * Math.sign(cos) * Math.pow(Math.abs(cos), 2 / square);
+      let z = (sin > 0 ? front : back) * round * Math.sign(sin) * Math.pow(Math.abs(sin), 2 / square);
+      if (sin > 0) z += pushAt(x, y);
+      positions.push(x, y, z);
+      uvs.push(column / columns, 1 - v);
+      if (row < rows && column < columns) {
+        const a = row * (columns + 1) + column;
+        const b = a + columns + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return { geometry, frontAt };
+}
