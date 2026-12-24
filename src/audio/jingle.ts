@@ -253,3 +253,22 @@ export function beatNow() {
   if (!context || !playing) return null;
   return Math.max(0, (context.currentTime - origin) / BEAT);
 }
+
+// A few bright notes, for a tap. Heard only while the tune is on.
+const SCALE = ["C6", "D6", "E6", "G6", "A6", "C7"].map(pitch);
+export function ting(step: number) {
+  if (!context || !playing) return;
+  chime(SCALE[((step % SCALE.length) + SCALE.length) % SCALE.length], context.currentTime, 0.12, 0.9);
+}
+export function flourish() {
+  if (!context || !playing) return;
+  const at = context.currentTime;
+  [0, 2, 3, 5].forEach((step, index) => chime(SCALE[step], at + index * 0.07, 0.1, 0.8));
+}
+
+// The tune rests while the card is out of sight.
+document.addEventListener("visibilitychange", () => {
+  if (!context || !playing) return;
+  if (document.hidden) void context.suspend();
+  else void context.resume();
+});
