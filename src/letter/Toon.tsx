@@ -371,3 +371,72 @@ function Knitted({ look }: { look: Look }) {
 
 // The lines drawn on dark leather, which the ink would not show on.
 const SEAM = "#857a77";
+
+function Body({ look }: { look: Look }) {
+  const { jumper, scarf, jacket } = look;
+  // A T-shirt has no pattern, band or ribbing: only the line of its neck.
+  const plain = jumper.motif === "plain";
+  return (
+    <>
+      {/* A short jumper is drawn to the waist: the same one, less tall from the neck down. */}
+      <g transform={jumper.short ? "translate(0 -60) scale(1 0.88) translate(0 60)" : undefined}>
+      <path
+        d="M-14-60Q-30-58-31-44L-33-4Q-33 4-25 4H25Q33 4 33-4L31-44Q30-58 14-60Q0-54-14-60Z"
+        fill={jumper.base}
+        {...outline}
+      />
+      {plain ? (
+        <path d="M-13-56.5Q0-48.5 13-56.5" fill="none" stroke={INK} strokeWidth={1.8} strokeLinecap="round" opacity={0.35} />
+      ) : (
+        <>
+          <path d="M-31.3-42H31.3L32.3-19H-32.3Z" fill={jumper.band} />
+          <path d="M-31.3-42H31.3M-32.3-19H32.3" stroke={jumper.line} strokeWidth={2.4} />
+          <Knitted look={look} />
+          <path d="M-32.8-7H32.8L33-4Q33 4 25 4H-25Q-33 4-33-4Z" fill={jumper.trim} />
+          <path d="M-14-60Q0-52 14-60" fill="none" stroke={jumper.trim} strokeWidth={5} strokeLinecap="round" />
+        </>
+      )}
+      <path
+        d="M-14-60Q-30-58-31-44L-33-4Q-33 4-25 4H25Q33 4 33-4L31-44Q30-58 14-60Q0-54-14-60Z"
+        fill="none"
+        {...outline}
+      />
+      </g>
+      {/* A jacket, open over the jumper: each half with its lapel, zip and pocket. On someone well
+          built it is broad at the shoulders and narrows to the waist. */}
+      {jacket &&
+        [-1, 1].map((side) => (
+          <g key={side} transform={`scale(${side} 1)`}>
+            <path
+              d={look.strong ? "M11-62Q37-62.5 40-45.5L36.5-4Q36.5 7 28.5 7H12.5L9-34Z" : "M11-62Q34-61 36-45L38-4Q38 7 29 7H12.5L9-34Z"}
+              fill={jacket.color}
+              {...outline}
+            />
+            <path
+              d="M11-62L26-52 21-46 27-41 10.4-18 9-34Z"
+              fill={jacket.fleece ?? jacket.color}
+              stroke={jacket.kind === "leather" ? SEAM : INK}
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+            {jacket.kind === "leather" && (
+              <path d="M29.5-50Q33.4-38 33.6-24" fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" opacity={0.2} />
+            )}
+            {/* The chest, where it shows through leather */}
+            {look.strong && <path d="M15-27Q25-21 34-28" fill="none" stroke={SEAM} strokeWidth={1.8} strokeLinecap="round" opacity={0.7} />}
+            <path d="M13.4-15L14.6 5" stroke={jacket.metal} strokeWidth={2.2} strokeDasharray="2.6 2.2" />
+            <path d="M21-9L32-12.5" stroke={jacket.metal} strokeWidth={2.2} strokeLinecap="round" />
+            <circle cx={24.6} cy={-42.4} r={1.7} fill={jacket.metal} />
+          </g>
+        ))}
+      {scarf && (
+        <g transform={`scale(${scarf.side} 1)`}>
+          <path d="M6-56L22-52 20-24 6-27Z" fill={scarf.a} {...outline} />
+          <path d="M6.6-43.5 21.2-40 20.7-33 6.3-36.4Z" fill={scarf.b} />
+          <path d="M-22-64Q0-52 22-64L23-54Q0-41-23-54Z" fill={scarf.a} {...outline} />
+          <path d="M-9-57.5-7.6-47.6M4-57 3.4-47M15-60.5 16.6-50.6" stroke={scarf.b} strokeWidth={4.6} />
+        </g>
+      )}
+    </>
+  );
+}
