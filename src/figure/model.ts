@@ -635,3 +635,57 @@ function buildGlints(surface: Surface, x: number) {
     pressed(oval(x + 0.058, EYE_Y - 0.064, 0.017, 0.017), surface, 0.003, 0.02),
   ]);
 }
+
+// A bold brow: blunt toward the nose, arched, and tapering to its outer end. It lies flat against the face.
+function buildBrow(surface: Surface, weight: number) {
+  const geometry = strand(
+    [
+      [0.215, 0.492],
+      [0.37, 0.566],
+      [0.55, 0.572],
+      [0.73, 0.485],
+    ].map(([x, y]) => v(x, y, surface(x, y))),
+    (t) => weight * Math.sqrt(Math.min(1, t / 0.07)) * (1 - 0.82 * THREE.MathUtils.smoothstep(t, 0.4, 1)),
+    { steps: 40, sides: 14 }
+  );
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    const skin = surface(position.getX(i), position.getY(i));
+    position.setZ(i, skin + 0.004 + Math.max(0, position.getZ(i) - skin) * 0.3);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+// Two lashes at the outer corner of the right eye, flicking up and out. The left eye's are their mirror.
+function buildLashes(surface: Surface) {
+  const lash = (degrees: number, length: number, flick: number) => {
+    const angle = THREE.MathUtils.degToRad(degrees);
+    const x = EYE_X + Math.cos(angle) * 0.205;
+    const y = EYE_Y + Math.sin(angle) * 0.19;
+    const tipX = x + Math.cos(angle + flick) * length;
+    const tipY = y + Math.sin(angle + flick) * length;
+    // Half its width, along the lid.
+    const wx = -Math.sin(angle) * 0.032;
+    const wy = Math.cos(angle) * 0.032;
+    const shape = new THREE.Shape();
+    shape.moveTo(x - wx, y - wy);
+    shape.quadraticCurveTo((x + tipX) / 2 - wx * 0.5, (y + tipY) / 2 - wy * 0.5, tipX, tipY);
+    shape.quadraticCurveTo((x + tipX) / 2 + wx, (y + tipY) / 2 + wy, x + wx, y + wy);
+    shape.closePath();
+    return pressed(shape, surface, 0.005, 0.014);
+  };
+  return mergeGeometries([lash(10, 0.125, 0.38), lash(38, 0.11, 0.22)]);
+}
+
+// A soft round patch of colour on one cheek.
+function buildBlush(surface: Surface) {
+  const geometry = new THREE.CircleGeometry(0.16, 40);
+  geometry.translate(0.55, -0.31, 0);
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i++) {
+    position.setZ(i, surface(position.getX(i), position.getY(i)) + 0.006);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
