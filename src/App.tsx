@@ -1,8 +1,13 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { beatNow, flourish, startTune, stopTune } from "./audio/jingle";
+import { beatNow, flourish, startTune, stopTune, wakeTune } from "./audio/jingle";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
 import { Stickers } from "./stickers/Stickers";
+import { Clip, type ClipHandle } from "./video/Clip";
+
+// How long the video has to start, in milliseconds, before the music box plays in its place. It
+// takes about three and a half seconds when all is well, so four would be too few.
+const PATIENCE = 6000;
 
 // The scene is the heavy part, so the cover is shown first and the scene loads behind it.
 const Stage = lazy(() => import("./scene/Stage"));
@@ -120,16 +125,81 @@ export default function App() {
   const people = useMemo(() => [FRIENDS[0], HOST, FRIENDS[1]], []);
   const names = `${FRIENDS[0].name} & ${FRIENDS[1].name}`;
 
+  // The card's sound is the video, or the music box where the video cannot play. Only one of the
+  // two is ever heard. `wanted` is what the sound button says, for what happens later to read.
+  const clip = useRef<ClipHandle>(null);
+  const source = useRef<"video" | "box">("box");
+  const wanted = useRef(false);
+  const patience = useRef<number | undefined>(undefined);
+
+  const hear = useCallback((on: boolean) => {
+    wanted.current = on;
+    setSound(on);
+  }, []);
+
+  // The music box takes over, so that the card is never silent. A video that cannot play is left
+  // alone. One that is only `late` is still wanted, and takes the tune back when it starts.
+  const giveUp = useCallback((late = false) => {
+    window.clearInterval(patience.current);
+    if (source.current === "box") return;
+    source.current = "box";
+    if (!late) clip.current?.pause();
+    if (wanted.current) startTune();
+  }, []);
+  const videoFailed = useCallback(() => giveUp(), [giveUp]);
+
+  const askVideo = useCallback(() => {
+    clip.current?.play();
+    window.clearInterval(patience.current);
+    // The wait is counted a quarter of a second at a time, which only happens while the page is
+    // free to count. Building the scene can hold the page up, and that is not the video's doing.
+    let left = PATIENCE / 250;
+    patience.current = window.setInterval(() => {
+      if (--left > 0) return;
+      window.clearInterval(patience.current);
+      if (!clip.current?.playing()) giveUp(true);
+    }, 250);
+  }, [giveUp]);
+
+  // The video is playing, whether the card started it or its own button did.
+  const videoPlaying = useCallback(() => {
+    window.clearInterval(patience.current);
+    source.current = "video";
+    stopTune();
+    hear(true);
+  }, [hear]);
+
+  const videoPaused = useCallback(() => {
+    if (source.current === "video") hear(false);
+  }, [hear]);
+
+  useEffect(() => () => window.clearInterval(patience.current), []);
+
   const open = () => {
     setOpened(true);
-    startTune();
-    setSound(true);
+    hear(true);
+    // The tap that opens the card is what lets either of them make a sound.
+    wakeTune();
+    // With movement turned down the video waits to be asked, and the music box plays.
+    if (!still && clip.current?.fits()) {
+      source.current = "video";
+      askVideo();
+    } else {
+      source.current = "box";
+      startTune();
+    }
   };
 
   const toggleSound = () => {
-    if (sound) stopTune();
+    const on = !sound;
+    hear(on);
+    if (!on) {
+      // Off is off for both, so that a video still on its way does not start by itself later.
+      window.clearInterval(patience.current);
+      clip.current?.pause();
+      stopTune();
+    } else if (source.current === "video") askVideo();
     else startTune();
-    setSound(!sound);
   };
 
   const poke = useCallback(
@@ -241,6 +311,8 @@ export default function App() {
       </header>
 
       <Stickers />
+
+      <Clip ref={clip} shown={opened} onPlaying={videoPlaying} onPaused={videoPaused} onFailed={videoFailed} />
 
       {note && (
         <aside className="note" role="status">
