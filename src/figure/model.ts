@@ -172,3 +172,44 @@ export type Smooth = {
 export type Bare = { style: "bare" };
 
 export type HairSpec = Curls | Smooth | Bare;
+
+// One curl: a fat round lock swept along a path, rounded at the root and drawn out to a point.
+function lockOf(points: THREE.Vector3[], half: (t: number) => number, steps = 44, sides = 10) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const tangent = new THREE.Vector3();
+  const across = new THREE.Vector3();
+  const inward = new THREE.Vector3();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const centre = curve.getPointAt(t);
+    curve.getTangentAt(t, tangent);
+    // The width starts along the scalp and is carried down the lock, so it never flips in a curl.
+    if (i === 0) across.crossVectors(tangent, centre.clone().sub(HEAD_CENTRE)).normalize();
+    else across.addScaledVector(tangent, -across.dot(tangent)).normalize();
+    inward.crossVectors(tangent, across);
+    const width = half(t);
+    const depth = width * 0.86;
+    for (let j = 0; j < sides; j++) {
+      const angle = (j / sides) * Math.PI * 2;
+      const x = Math.cos(angle) * width;
+      const y = Math.sin(angle) * depth;
+      positions.push(
+        centre.x + across.x * x + inward.x * y,
+        centre.y + across.y * x + inward.y * y,
+        centre.z + across.z * x + inward.z * y
+      );
+      if (i < steps) {
+        const a = i * sides + j;
+        const b = i * sides + ((j + 1) % sides);
+        indices.push(a, a + sides, b, b, a + sides, b + sides);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
