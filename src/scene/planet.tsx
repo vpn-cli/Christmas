@@ -264,3 +264,44 @@ function Fir({ size = 1 }: { size?: number }) {
     </group>
   );
 }
+
+function buildCane() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fffaf2";
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.strokeStyle = "#cf3a34";
+  ctx.lineWidth = 18;
+  for (let offset = -64; offset <= 64; offset += 64) {
+    ctx.beginPath();
+    ctx.moveTo(offset, 64);
+    ctx.lineTo(offset + 64, 0);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(9, 1);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  // The hook: straight up, then over in a half circle.
+  const path = new THREE.CurvePath<THREE.Vector3>();
+  path.add(new THREE.LineCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0.95, 0)));
+  const bend = new THREE.EllipseCurve(0.24, 0.95, 0.24, 0.24, Math.PI, 0, true).getPoints(24);
+  path.add(new THREE.CatmullRomCurve3(bend.map((point) => new THREE.Vector3(point.x, point.y, 0))));
+  return { texture, geometry: new THREE.TubeGeometry(path, 60, 0.075, 14, false) };
+}
+
+// A candy cane, standing in the snow as tall as a signpost.
+function Cane({ cane }: { cane: ReturnType<typeof buildCane> }) {
+  return (
+    <group rotation={[0, 0.5, 0]}>
+      <mesh castShadow geometry={cane.geometry}>
+        <meshPhysicalMaterial map={cane.texture} roughness={0.3} clearcoat={0.7} clearcoatRoughness={0.25} />
+      </mesh>
+      <mesh position={[0.48, 0.95, 0]}>
+        <sphereGeometry args={[0.075, 14, 10]} />
+        <Clay color="#fffaf2" roughness={0.3} clearcoat={0.7} />
+      </mesh>
+    </group>
+  );
+}
