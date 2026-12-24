@@ -132,3 +132,71 @@ button {
     opacity: 0.38;
   }
 }
+
+/* The greeting */
+.wish {
+  position: absolute;
+  top: clamp(64px, 10.5vh, 112px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding-inline: 20px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.wish h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(3.4rem, 8.4vw, 7.4rem);
+  line-height: 1;
+  letter-spacing: 0.012em;
+}
+
+/* Each word is a sticker: inked letters on a white edge, with a hard shadow under it. */
+.word {
+  display: inline-block;
+  white-space: nowrap;
+  filter: url(#word-edge) drop-shadow(0 0.05em 0 rgb(74 23 20 / 0.34));
+}
+
+.word + .word {
+  margin-left: 0.22em;
+}
+
+.word__letter {
+  display: inline-block;
+  color: #d8433c;
+  -webkit-text-stroke: 0.085em var(--ink);
+  paint-order: stroke fill;
+  rotate: -3deg;
+  translate: 0 0.012em;
+}
+
+.word__letter:nth-child(even) {
+  color: #2f8a63;
+  rotate: 2.5deg;
+  translate: 0 -0.012em;
+}
+
+.word__letter:nth-child(3n) {
+  rotate: -1deg;
+}
+
+.wish__names {
+  margin: clamp(6px, 1.2vh, 14px) 0 0;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: clamp(2rem, 3.6vw, 3.2rem);
+  line-height: 1.05;
+  color: var(--gold);
+}
+
+.wish__from {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: rgb(255 243 220 / 0.86);
+}
