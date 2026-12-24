@@ -1,31 +1,14 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Clay, LEG, RunContext, STRIDE, StillContext, springTo, type Arm } from "./kit";
+import { Clay, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Joints } from "./kit";
 import { banded, denim, fade as buildFade, knit, rib, straw, stripes } from "./cloth";
-import { EYE_X, EYE_Y, FLOOR, HIP, STRONG } from "./measures";
+import { EYE_X, EYE_Y, FLOOR, FOREARM, HIP, SHOULDER, SIZE, STRONG, UPPER_ARM, WRIST } from "./measures";
 import { Merged } from "./Merged";
 import type { Hair, Kit } from "./model";
 import type { Look } from "./people";
 
-// x, y, length and lean of each finger, then the thumb.
-const FINGERS = [
-  [-0.145, 0.2, 0.11, 0.2],
-  [-0.05, 0.24, 0.14, 0.06],
-  [0.05, 0.235, 0.13, -0.08],
-  [0.145, 0.19, 0.1, -0.24],
-  [-0.21, 0.03, 0.11, 0.85],
-];
-
 const SIDES = [-1, 1];
-
-// The figure's size in the scene. Its soles stand at y = 0.
-export const SIZE = 0.54;
-// Where the shoulders are, across and up from the soles, and how long the two parts of an arm
-// are: shoulder to elbow, and elbow to the middle of the hand.
-export const SHOULDER = { x: 0.63 * SIZE, y: (-1.35 - FLOOR) * SIZE };
-export const UPPER_ARM = 0.6 * SIZE;
-export const FOREARM = 0.69 * SIZE;
 
 // How long a wave lasts, in seconds.
 const WAVE = 2.6;
@@ -42,6 +25,7 @@ export function Figure({
   look,
   shown,
   arms,
+  joints,
   delay = 0,
   phase = 0,
   poked = 0,
@@ -53,6 +37,8 @@ export function Figure({
   shown: boolean;
   // What each arm does: the figure's right, then its left.
   arms: [Arm, Arm];
+  // Filled in here, for whoever moves the arms that hold.
+  joints: Joints;
   delay?: number;
   // Sets this figure's small movements apart from its neighbours'.
   phase?: number;
@@ -75,6 +61,12 @@ export function Figure({
       }),
     [look]
   );
+  // A hand's creases are painted on it point by point.
+  const palm = useMemo(() => {
+    const copy = skin.clone();
+    copy.vertexColors = true;
+    return copy;
+  }, [skin]);
   const cloth = useMemo(() => {
     const { jumper, scarf, jacket, bottoms } = look;
     const wool = (map: THREE.Texture | null, color?: string) =>
@@ -125,13 +117,14 @@ export function Figure({
   useEffect(
     () => () => {
       skin.dispose();
+      palm.dispose();
       fade.dispose();
       Object.values(cloth).forEach((material) => {
         material?.map?.dispose();
         material?.dispose();
       });
     },
-    [skin, cloth, fade]
+    [skin, palm, cloth, fade]
   );
 
   // A clip in the hair. Where it goes is found by looking in at the hair from the front and one
@@ -194,8 +187,6 @@ export function Figure({
   const root = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group>(null);
-  const shoulders = useRef<(THREE.Group | null)[]>([null, null]);
-  const elbows = useRef<(THREE.Group | null)[]>([null, null]);
   const legs = useRef<(THREE.Group | null)[]>([null, null]);
   const motion = useRef({ age: 0, pop: { value: 0, velocity: 0 }, waveUntil: 0, waving: 0 });
 
@@ -240,21 +231,16 @@ export function Figure({
         leg.rotation.x = -STRIDE * go * Math.cos(stride + offset);
         leg.position.y = HIP + Math.max(0, -Math.sin(stride + offset)) * 0.2 * go;
       }
-      const shoulder = shoulders.current[index];
-      const elbow = elbows.current[index];
-      if (!shoulder || !elbow) return;
-      const arm = arms[index];
-      if (arm === "free") {
-        // A free arm pumps with the run, opposite its leg, or waves.
-        const pump = Math.cos(stride + offset);
-        const w = m.waving;
-        shoulder.rotation.set(lerp(0.85 * pump * go, 0, w), 0, side * lerp(0.16, 0.59, w));
-        elbow.rotation.set(lerp(-1.15 * go, 0, w), 0, side * lerp(0.08, 2.06 + Math.sin(m.age * 9) * 0.26, w));
-      } else {
-        // Joined hands swing a little, together. The elbow hangs soft.
-        shoulder.rotation.set(Math.sin(stride) * 0.1 * go, 0, side * arm.hold);
-        elbow.rotation.set(0, 0, side * arm.bend);
-      }
+      const shoulder = joints.shoulders[index];
+      const elbow = joints.elbows[index];
+      if (!shoulder || !elbow || arms[index] !== "free") return;
+      // A free arm pumps with the run, opposite its leg, or waves.
+      const pump = Math.cos(stride + offset);
+      const w = m.waving;
+      shoulder.rotation.set(lerp(0.85 * pump * go, 0, w), 0, side * lerp(0.16, 0.59, w));
+      elbow.rotation.set(lerp(-1.15 * go, 0, w), 0, side * lerp(0.08, 2.06 + Math.sin(m.age * 9) * 0.26, w));
+      // Its palm is turned to the body, and to whoever it waves at.
+      joints.wrists[index]?.rotation.set(0, side * lerp(-1.3, 0, w), 0);
     });
 
     if (head.current) {
@@ -280,7 +266,13 @@ export function Figure({
   const short = Boolean(look.jumper.short);
 
   return (
-    <group ref={root} visible={false}>
+    <group
+      ref={(node) => {
+        root.current = node;
+        joints.root = node;
+      }}
+      visible={false}
+    >
       <group scale={SIZE} position={[0, -FLOOR * SIZE, 0]}>
         {/* The head is big for the body, as a figure's is. It grows from the chin. */}
         <group position={[0, 0.063, 0]} scale={1.07}>
@@ -634,16 +626,16 @@ export function Figure({
             <group
               key={side}
               ref={(node) => {
-                shoulders.current[index] = node;
+                joints.shoulders[index] = node;
               }}
-              position={[side * 0.63 * broad, -1.35, 0]}
+              position={[side * SHOULDER.x * broad, SHOULDER.y, 0]}
             >
               <mesh castShadow geometry={torso.sleeve} scale={[full, 1, full]} material={cloth.sleeve} />
               <group
                 ref={(node) => {
-                  elbows.current[index] = node;
+                  joints.elbows[index] = node;
                 }}
-                position={[0, -0.6, 0]}
+                position={[0, -UPPER_ARM, 0]}
               >
                 <Merged exact>
                   <mesh castShadow geometry={torso.foreSleeve} scale={[full, 1, full]} material={cloth.sleeve} />
@@ -654,34 +646,28 @@ export function Figure({
                     scale={[wrist, 1, wrist]}
                     material={cloth.cuff}
                   />
-                  {arm === "free" ? (
-                    <group position={[0, -0.69, 0]} rotation={[0, 0, Math.PI]} scale={[side * 0.98, 0.98, 0.98]}>
-                      <mesh castShadow scale={[1, 1.08, 0.5]} material={skin}>
-                        <sphereGeometry args={[0.205, 32, 32]} />
-                      </mesh>
-                      {FINGERS.map(([x, y, length, lean]) => (
-                        <mesh key={lean} castShadow position={[x, y, 0]} rotation={[0, 0, lean]} material={skin}>
-                          <capsuleGeometry args={[0.056, length, 10, 18]} />
-                        </mesh>
-                      ))}
-                    </group>
-                  ) : (
-                    // A hand that holds another closes into a round mitt, its thumb over the top. The
-                    // two lie side by side, one a little in front.
-                    <group
-                      position={[0, -0.69, arm.front ? 0.09 : -0.07]}
-                      rotation={[0, 0, Math.PI]}
-                      scale={[side * 0.98, 0.98, 0.98]}
-                    >
-                      <mesh castShadow scale={[0.96, 1.1, 0.8]} material={skin}>
-                        <sphereGeometry args={[0.205, 32, 32]} />
-                      </mesh>
-                      <mesh castShadow position={[-0.15, 0.03, 0.07]} rotation={[0, 0, 0.5]} material={skin}>
-                        <capsuleGeometry args={[0.062, 0.1, 10, 18]} />
-                      </mesh>
-                    </group>
-                  )}
                 </Merged>
+                <group
+                  ref={(node) => {
+                    joints.wrists[index] = node;
+                  }}
+                  position={[0, -FOREARM, 0]}
+                >
+                  {arm === "free" ? (
+                    <mesh castShadow geometry={kit.hands.open} scale={[side, 1, 1]} material={palm} />
+                  ) : (
+                    // Two hands that hold are made round the middle of the hold, the nearer one on its left
+                    // there. For the one on the right, the hold is turned about.
+                    <mesh
+                      castShadow
+                      receiveShadow
+                      geometry={kit.hands[arm]}
+                      position={[side * WRIST.x, -WRIST.y, 0]}
+                      scale={[arm === "nearer" ? side : -side, 1, 1]}
+                      material={palm}
+                    />
+                  )}
+                </group>
               </group>
             </group>
           );

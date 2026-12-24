@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModifier.js";
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Curls, HairSpec, Smooth, Table } from "./hair";
+import { buildHands } from "./hands";
 import { EYE_X, EYE_Y, STRONG } from "./measures";
 import { facets, sculpt, seeded, shell, strand, type Bump, type Section } from "./sculpt";
 
@@ -884,6 +885,7 @@ export function buildKit() {
       ],
       32
     ),
+    hands: buildHands(),
     // The arm at rest runs on down into the pocket.
     pocketSleeve: turned([
       [0, -0.82],

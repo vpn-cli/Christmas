@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { Group } from "three";
 
 // Reduced motion shows everything in its finished pose.
 export const StillContext = createContext(false);
@@ -15,9 +16,18 @@ export const RunContext = createContext<{ current: Run }>({ current: { phase: 0,
 export const STRIDE = 0.6;
 export const LEG = 1.23;
 
-// What an arm is doing: holding a neighbour's hand, or free. An arm that holds hangs out from the
-// body at `hold`, bends that much at the elbow, and its hand lies in front of the other or behind it.
-export type Arm = { hold: number; bend: number; front: boolean } | "free";
+// What an arm is doing: free, or holding a neighbour's hand, with the nearer hand of the two as they
+// are seen or with the farther one.
+export type Arm = "free" | "nearer" | "farther";
+
+// A figure's joints, the right of a pair first. A free arm is moved by the figure itself, and one that
+// holds by the hold, which has two figures' joints.
+export type Joints = {
+  root: Group | null;
+  shoulders: [Group | null, Group | null];
+  elbows: [Group | null, Group | null];
+  wrists: [Group | null, Group | null];
+};
 
 export function Clay({
   color,

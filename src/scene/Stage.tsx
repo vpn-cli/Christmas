@@ -1,10 +1,11 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { FOREARM, Figure, SHOULDER, SIZE, UPPER_ARM } from "../figure/Figure";
-import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Run } from "../figure/kit";
-import { STRONG } from "../figure/measures";
+import { Figure } from "../figure/Figure";
+import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Joints, type Run } from "../figure/kit";
+import { SIZE, STRONG } from "../figure/measures";
 import type { Look } from "../figure/people";
+import { Hold, type Holder } from "./Hold";
 import { INITIAL_REACH, Initial, type Letter } from "./initials";
 import { APART, RADIUS } from "./places";
 import { Planet } from "./planet";
@@ -170,56 +171,12 @@ const SPOTS = [-FAN, 0, FAN].map((angle) => ({
   lean: -angle,
 }));
 
-// How an arm is held for its hand to be that far out from its shoulder, and that far below it:
-// how far the upper arm hangs out from the body, and how much the elbow bends. The elbow hangs low.
-function reachFor(across: number, down: number) {
-  const far = Math.min(Math.hypot(across, down), UPPER_ARM + FOREARM - 1e-4);
-  const inside = Math.acos((UPPER_ARM * UPPER_ARM + far * far - FOREARM * FOREARM) / (2 * UPPER_ARM * far));
-  const elbow = Math.acos((UPPER_ARM * UPPER_ARM + FOREARM * FOREARM - far * far) / (2 * UPPER_ARM * FOREARM));
-  return { hold: Math.atan2(across, down) - inside, bend: Math.PI - elbow };
-}
-
-// How two neighbours hold hands. Their arms are a little short of straight, so the elbows are soft,
-// and each hand stops just short of the other's, so the two lie side by side.
-const SLACK = 0.955;
-const BESIDE = 0.062;
-
-// `broad` and `beside` are how broad the middle friend and the outer one are built: their shoulders
-// are that much further apart.
-function clasp(broad: number, beside: number) {
-  // The middle friend's shoulder, and the near shoulder of the friend on the right.
-  const cos = Math.cos(FAN);
-  const sin = Math.sin(FAN);
-  const ax = SHOULDER.x * broad;
-  const ay = SHOULDER.y;
-  const [fx, fy] = SPOTS[2].position;
-  const out = SHOULDER.x * beside;
-  const bx = fx - out * cos + SHOULDER.y * sin;
-  const by = fy + out * sin + SHOULDER.y * cos;
-  const span = Math.hypot(bx - ax, by - ay);
-  const ux = (bx - ax) / span;
-  const uy = (by - ay) / span;
-  // Where the hands meet: below the line between the two shoulders.
-  const reach = (UPPER_ARM + FOREARM) * SLACK;
-  const sag = Math.sqrt(Math.max(0, reach * reach - (span / 2) * (span / 2)));
-  const mx = (ax + bx) / 2 + uy * sag;
-  const my = (ay + by) / 2 - ux * sag;
-
-  // The middle friend's hand, on the near side of that point.
-  const px = mx - ux * BESIDE;
-  const py = my - uy * BESIDE;
-  // The outer friend's, on the far side, measured from where that friend stands: upright there
-  // leans with the ground.
-  const qx = mx + ux * BESIDE - fx;
-  const qy = my + uy * BESIDE - fy;
-  const lx = qx * cos - qy * sin;
-  const ly = qx * sin + qy * cos;
-
-  return {
-    middle: { ...reachFor(px - ax, ay - py), front: true },
-    outer: { ...reachFor(-out - lx, SHOULDER.y - ly), front: false },
-  };
-}
+// What their arms do, each one's right arm first. The one in the middle has the nearer hand on both sides.
+const ARMS: [Arm, Arm][] = [
+  ["free", "farther"],
+  ["nearer", "nearer"],
+  ["farther", "free"],
+];
 
 function Scene({
   guests,
@@ -243,17 +200,16 @@ function Scene({
   const beat = useContext(BeatContext);
   const marks = useThree((state) => layoutFor(state.size.width / state.size.height).marks);
 
-  const arms = useMemo<[Arm, Arm][]>(() => {
-    // The two sides are each other's mirror, so one sum does for both.
-    const [first, middle, last] = guests.map((guest) => (guest.look.strong ? STRONG : 1));
-    const left = clasp(middle, first);
-    const right = clasp(middle, last);
-    return [
-      ["free", left.outer],
-      [left.middle, right.middle],
-      [right.outer, "free"],
-    ];
-  }, [guests]);
+  // Everyone's joints, and where they stand, for the hands they hold.
+  const holders = useMemo<Holder[]>(
+    () =>
+      guests.map((guest, index) => ({
+        joints: { root: null, shoulders: [null, null], elbows: [null, null], wrists: [null, null] } satisfies Joints,
+        ...SPOTS[index],
+        broad: guest.look.strong ? STRONG : 1,
+      })),
+    [guests]
+  );
 
   const planet = useRef<THREE.Group>(null);
   const run = useRef<Run>({ phase: 0, go: 0, lift: 0, squash: 0 });
@@ -323,7 +279,8 @@ function Scene({
                 hair={world.hairs[guest.id]}
                 look={guest.look}
                 shown={shown}
-                arms={arms[index]}
+                arms={ARMS[index]}
+                joints={holders[index].joints}
                 delay={0.3 + index * 0.16}
                 phase={index * 2.1}
                 poked={pokes[guest.id] ?? 0}
@@ -348,6 +305,9 @@ function Scene({
             </group>
           );
         })}
+
+        <Hold left={holders[0]} right={holders[1]} />
+        <Hold left={holders[1]} right={holders[2]} />
 
         <Snowfall />
       </Lean>
