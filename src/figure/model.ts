@@ -57,3 +57,35 @@ const HEM: Section[] = [
 const SHORT = 0.26;
 const SHORT_JUMPER: Section[] = [...JUMPER.slice(0, -1), [-2.42 + SHORT, 0.665, 0.4575, 0.4375, 2.4]];
 const SHORT_HEM: Section[] = HEM.map(([y, ...rest]) => [y + SHORT, ...rest] as Section);
+
+// The seat of the shorts or trousers, waist to where the legs part.
+const HIPS: Section[] = [
+  [-2.36, 0.6, 0.4, 0.4, 2.4],
+  [-2.6, 0.66, 0.43, 0.42, 2.4],
+  [-2.8, 0.69, 0.43, 0.42, 2.4],
+  [-2.95, 0.69, 0.42, 0.41, 2.4],
+];
+
+// A trainer, from its opening down to the sole: short behind the ankle, long and low over the toes.
+const TRAINER: Section[] = [
+  [0.37, 0.2, 0.2, 0.21, 2.2],
+  [0.3, 0.215, 0.25, 0.225, 2.2],
+  [0.22, 0.24, 0.42, 0.245, 2.3],
+  [0.14, 0.255, 0.52, 0.255, 2.4],
+  [0.05, 0.26, 0.55, 0.26, 2.5],
+];
+const SOLE: Section[] = [
+  [0.08, 0.262, 0.552, 0.262, 2.5],
+  [0.07, 0.274, 0.568, 0.274, 2.6],
+  [0, 0.274, 0.568, 0.274, 2.6],
+];
+
+// Where the soles stand.
+export const FLOOR = -3.98;
+
+export const EYE_X = 0.44;
+export const EYE_Y = 0.08;
+
+// The top of the head, set a little back, and its middle.
+const CROWN = v(0.05, 1, -0.15).normalize();
+const HEAD_CENTRE = v(0, 0.2, -0.04);
