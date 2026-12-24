@@ -249,3 +249,18 @@ export function straw(color: string) {
   ctx.fillRect(16, 0, 3, 32);
   return finish(canvas, 30, 15);
 }
+
+// A round patch that fades out to its edge.
+export function fade() {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(0.45, "#9a9a9a");
+  gradient.addColorStop(1, "#000000");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
