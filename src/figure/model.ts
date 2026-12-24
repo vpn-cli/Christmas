@@ -868,3 +868,239 @@ function buildMuffs() {
     ),
   };
 }
+
+// Everything the figures share: the body, the face and what they wear.
+export function buildKit() {
+  const head = sculpt(HEAD, { closed: true });
+  const face = head.frontAt;
+  const frameFront = face(EYE_X, EYE_Y) + 0.1;
+
+  return {
+    head: head.geometry,
+    frameFront,
+    nose: face(0, -0.13),
+    brow: buildBrow(face, 0.056),
+    eye: buildEye(face),
+    glints: mergeGeometries([buildGlints(face, EYE_X), buildGlints(face, -EYE_X)]),
+    frame: buildFrame(),
+    lens: buildLens(),
+    roundFrame: buildRoundFrame(0.03),
+    wireFrame: buildRoundFrame(0.015),
+    roundLens: buildRoundLens(),
+    moustache: buildMoustache(face),
+    beard: buildBeard(face),
+    // The arm of the glasses, from the hinge back to the ear.
+    temple: strand(
+      [v(0.86, EYE_Y + 0.12, frameFront - 0.085), v(0.875, EYE_Y + 0.12, 0.5), v(0.885, EYE_Y + 0.1, 0.08)],
+      () => 0.02
+    ),
+    blush: buildBlush(face),
+    lashes: buildLashes(face),
+    muffs: buildMuffs(),
+    softSmile: buildSoftSmile(face),
+    mouth: pressed(smileShape(0.3, -0.43, 0.075, 0.27), face, 0.006, 0),
+    teeth: pressed(smileShape(0.268, -0.447, 0.07, 0.115), face, 0.006, 0.006),
+    tongue: pressed(oval(0, -0.632, 0.13, 0.048), face, 0.006, 0.005),
+
+    jumper: sculpt(JUMPER).geometry,
+    hem: sculpt(HEM).geometry,
+    shortJumper: sculpt(SHORT_JUMPER).geometry,
+    shortHem: sculpt(SHORT_HEM).geometry,
+    hips: sculpt(HIPS).geometry,
+    trainer: sculpt(TRAINER).geometry,
+    sole: sculpt(SOLE).geometry,
+    neck: turned([
+      [0.25, -0.4],
+      [0.235, -0.2],
+      [0.235, 0.05],
+    ]),
+    // Limbs hang from their own joint, at y = 0.
+    // The jumper's sleeve over the upper arm, closed round the shoulder and open at the elbow.
+    sleeve: turned([
+      [0.205, -0.68],
+      [0.215, -0.5],
+      [0.228, -0.2],
+      [0.218, -0.02],
+      [0.2, 0.05],
+      [0.16, 0.11],
+      [0.09, 0.145],
+      [0, 0.155],
+    ]),
+    // The sleeve over the forearm, from the wrist up to a round elbow.
+    foreSleeve: turned([
+      [0.15, -0.47],
+      [0.172, -0.4],
+      [0.19, -0.2],
+      [0.2, -0.02],
+      [0.19, 0.08],
+      [0.12, 0.15],
+      [0, 0.17],
+    ]),
+    // The ribbed cuff, at the wrist.
+    cuff: turned(
+      [
+        [0.12, -0.085],
+        [0.168, -0.07],
+        [0.176, 0],
+        [0.168, 0.07],
+        [0.12, 0.085],
+      ],
+      32
+    ),
+    // The arm at rest runs on down into the pocket.
+    pocketSleeve: turned([
+      [0, -0.82],
+      [0.11, -0.8],
+      [0.15, -0.72],
+      [0.165, -0.45],
+      [0.185, -0.2],
+      [0.2, -0.02],
+      [0.19, 0.08],
+      [0.12, 0.15],
+      [0, 0.17],
+    ]),
+    // One leg of the shorts, with a turned-up cuff.
+    shortsLeg: turned([
+      [0.3, -0.45],
+      [0.362, -0.45],
+      [0.366, -0.34],
+      [0.35, -0.33],
+      [0.35, -0.1],
+      [0.34, 0.02],
+    ]),
+    // One leg of a pair of trousers, down to a turned-up cuff at the ankle.
+    trouserLeg: turned([
+      [0.2, -0.93],
+      [0.268, -0.93],
+      [0.272, -0.83],
+      [0.256, -0.82],
+      [0.3, -0.45],
+      [0.345, -0.1],
+      [0.34, 0.02],
+    ]),
+    leg: turned([
+      [0.165, -0.62],
+      [0.175, -0.4],
+      [0.2, -0.1],
+      [0.21, 0.05],
+    ]),
+    // A whole bare leg, from under a skirt down into the shoe.
+    bareLeg: turned([
+      [0.165, -0.95],
+      [0.18, -0.7],
+      [0.215, -0.4],
+      [0.26, -0.1],
+      [0.27, 0.02],
+    ]),
+    // A stocking over it, to above the knee, and the band round its top.
+    stocking: turned([
+      [0.176, -0.95],
+      [0.191, -0.7],
+      [0.214, -0.52],
+      [0.223, -0.45],
+    ]),
+    stockingBand: turned(
+      [
+        [0.22, -0.512],
+        [0.234, -0.498],
+        [0.238, -0.47],
+        [0.236, -0.448],
+        [0.224, -0.436],
+      ],
+      36
+    ),
+    skirt: buildSkirt(),
+    jacket: buildJacket(),
+    // The same clothes cut for someone well built, with the chest showing through them. The arm is
+    // fuller, most of all in the upper arm, and one smooth line from the shoulder to the wrist.
+    strong: {
+      jumper: recut(sculpt(JUMPER, { bumps: CHEST }).geometry),
+      hem: recut(sculpt(HEM).geometry),
+      jacket: buildJacket(true),
+      sleeve: turned([
+        [0.214, -0.68],
+        [0.232, -0.52],
+        [0.252, -0.34],
+        [0.258, -0.2],
+        [0.25, -0.06],
+        [0.228, 0.045],
+        [0.178, 0.115],
+        [0.095, 0.155],
+        [0, 0.166],
+      ]),
+      foreSleeve: turned([
+        [0.154, -0.47],
+        [0.18, -0.4],
+        [0.203, -0.22],
+        [0.214, -0.05],
+        [0.2, 0.075],
+        [0.13, 0.15],
+        [0, 0.172],
+      ]),
+    },
+    // One leg of a pair of oversized jeans: wide all the way down, and so long that the cloth
+    // gathers in folds above the hem and sits on the shoe.
+    baggyLeg: turned(
+      [
+        [0.3, -1.05],
+        [0.395, -1.06],
+        [0.425, -1.01],
+        [0.404, -0.94],
+        [0.43, -0.86],
+        [0.408, -0.78],
+        [0.42, -0.67],
+        [0.412, -0.45],
+        [0.392, -0.2],
+        [0.36, 0.02],
+      ],
+      48
+    ),
+    hat: buildHat(),
+    // A straw hat, from the edge of its wide brim up over its round crown, and the ribbon round
+    // the foot of the crown. Its brim is at y = 0.
+    strawHat: {
+      hat: turned(
+        [
+          [1.5, -0.035],
+          [1.53, -0.01],
+          [1.5, 0.02],
+          [1.2, 0.045],
+          [0.92, 0.06],
+          [0.86, 0.1],
+          [0.845, 0.22],
+          [0.82, 0.4],
+          [0.72, 0.57],
+          [0.52, 0.69],
+          [0.26, 0.745],
+          [0, 0.76],
+        ],
+        64
+      ),
+      band: turned(
+        [
+          [0.9, 0.075],
+          [0.878, 0.1],
+          [0.868, 0.2],
+          [0.858, 0.3],
+          [0.835, 0.315],
+        ],
+        64
+      ),
+    },
+    // A scarf's tail, hanging from its knot.
+    scarfTail: turned(
+      [
+        [0, -0.78],
+        [0.1, -0.775],
+        [0.125, -0.74],
+        [0.125, -0.3],
+        [0.115, -0.04],
+        [0.07, 0.02],
+        [0, 0.03],
+      ],
+      28
+    ),
+  };
+}
+
+export type Kit = ReturnType<typeof buildKit>;
