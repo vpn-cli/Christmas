@@ -247,3 +247,9 @@ export function stopTune() {
   output.gain.setValueAtTime(output.gain.value, context.currentTime);
   output.gain.linearRampToValueAtTime(0, context.currentTime + 0.18);
 }
+
+// The beat the tune is on, for the figures to move to, or null while it is off.
+export function beatNow() {
+  if (!context || !playing) return null;
+  return Math.max(0, (context.currentTime - origin) / BEAT);
+}
