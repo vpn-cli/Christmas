@@ -19,17 +19,17 @@ const UPRIGHT: Spot[] = [
 
 // On a wide screen the greeting is on the left, so they gather above and below it, and down the right.
 const WIDE: Spot[] = [
-  { file: "snoopy-winter/blue-puffer.webp", label: "Snoopy in a blue coat", x: 5.5, y: 16, size: 6, tilt: -10 },
+  { file: "snoopy-winter/blue-puffer.webp", label: "Snoopy in a blue coat", x: 5.3, y: 12.4, size: 5.3, tilt: -10 },
   { art: "star", x: 13, y: 10.5, size: 3.5, tilt: 12 },
-  { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 20.5, y: 16.5, size: 5.6, tilt: 8 },
+  { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 20.5, y: 13.8, size: 5.6, tilt: 8 },
   { art: "holly", x: 28.5, y: 11.5, size: 3.4, tilt: -14 },
   { file: "hello-kitty/hello-kitty-peeking.webp", label: "Hello Kitty peeking", x: 35.5, y: 18.5, size: 5.2, tilt: 6 },
   { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 43, y: 15, size: 5, tilt: -8 },
 
-  { file: "snoopy-winter/snowman.webp", label: "Snoopy snowman", x: 5.5, y: 86, size: 6, tilt: -8 },
-  { art: "cane", x: 13, y: 81.5, size: 3.8, tilt: 14 },
-  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 20.5, y: 87.5, size: 6.2, tilt: 6 },
-  { file: "snoopy-v2/hug-bow.webp", label: "Snoopy hugging Woodstock", x: 29, y: 83.5, size: 5, tilt: -10 },
+  // The video has the bottom edge from here to the planet, so these keep to its left and above it.
+  { file: "snoopy-winter/snowman.webp", label: "Snoopy snowman", x: 4.9, y: 88, size: 5.2, tilt: -8 },
+  { file: "snoopy-winter/skating.webp", label: "Snoopy skating", x: 9.9, y: 80, size: 4.8, tilt: 6 },
+  { file: "snoopy-v2/hug-bow.webp", label: "Snoopy hugging Woodstock", x: 31.5, y: 61, size: 5, tilt: -10 },
   { art: "bauble", x: 35.5, y: 90.5, size: 3.3, tilt: 10 },
 
   { art: "bell", x: 86, y: 13, size: 3.4, tilt: -12 },
