@@ -172,3 +172,51 @@ export function Tree({ position, scale = 1 }: { position: [number, number, numbe
     </group>
   );
 }
+
+// A small snowman with a carrot nose, a scarf and twig arms.
+export function Snowman({ position, turn = 0 }: { position: [number, number, number]; turn?: number }) {
+  return (
+    <group position={position} rotation={[0, turn, 0]}>
+      {[
+        [0.5, 0.62],
+        [1.3, 0.46],
+        [1.92, 0.33],
+      ].map(([y, radius]) => (
+        <mesh key={y} castShadow receiveShadow position={[0, y, 0]}>
+          <sphereGeometry args={[radius, 36, 28]} />
+          <meshStandardMaterial color="#fffdf9" roughness={0.95} />
+        </mesh>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.12, 1.99, 0.29]}>
+          <sphereGeometry args={[0.04, 12, 10]} />
+          <Clay color="#2a2220" roughness={0.4} />
+        </mesh>
+      ))}
+      <mesh castShadow position={[0, 1.9, 0.42]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.055, 0.26, 16]} />
+        <Clay color="#ee8a35" roughness={0.6} clearcoat={0.1} />
+      </mesh>
+      {[0, 1, 2].map((button) => (
+        <mesh key={button} position={[0, 1.12 + button * 0.17, 0.43 - Math.abs(button - 1) * 0.045]}>
+          <sphereGeometry args={[0.04, 12, 10]} />
+          <Clay color="#2a2220" roughness={0.4} />
+        </mesh>
+      ))}
+      <mesh castShadow position={[0, 1.66, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.8]}>
+        <torusGeometry args={[0.3, 0.085, 14, 40]} />
+        <meshStandardMaterial color="#d8413a" roughness={0.95} />
+      </mesh>
+      <mesh castShadow position={[0.2, 1.42, 0.3]} rotation={[0.2, 0, -0.2]} scale={[1, 1, 0.5]}>
+        <capsuleGeometry args={[0.08, 0.32, 6, 14]} />
+        <meshStandardMaterial color="#d8413a" roughness={0.95} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} castShadow position={[side * 0.62, 1.45, 0]} rotation={[0, 0, side * -1.05]}>
+          <capsuleGeometry args={[0.022, 0.55, 4, 8]} />
+          <Clay color="#7a4a2b" roughness={0.85} clearcoat={0} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
