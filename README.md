@@ -6,7 +6,7 @@ Three chibi figures hold hands and run on a little snowy Earth that turns under 
 
 ## How it is made
 
-Vite, React, TypeScript and three.js (through react-three-fiber). The figures, the planet, the buildings and the drawn stickers are all built in code, and the tune, "Jingle Bells", is played in the browser with the Web Audio API. There are no model files and no sound files.
+Vite, React, TypeScript and three.js (through react-three-fiber). The figures, the planet, the buildings and the drawn stickers are all built in code, and there are no model files. A music box plays "Jingle Bells" with the Web Audio API where the card's own song is missing.
 
 ## Run it
 
@@ -16,6 +16,20 @@ npm run dev
 ```
 
 Then open http://localhost:5180.
+
+## The song and the bongo cats
+
+The card plays `public/audio/christmas-songs.mp3`, and three bongo cats play along with it, stroke by stroke, while the figures step on its beat. Neither the song nor the cats' pictures are in this repository, as they are other people's work:
+
+- The song is "Bongo Cat - Christmas Songs", by Beebo.
+- The cat is StrayRogue's drawing, and the bongos were DitzyFlama's idea. The pictures come from [bongo.cat](https://github.com/Externalizable/bongo.cat).
+
+Two Python scripts make what the card needs of them. They use numpy, scipy, Pillow and ffmpeg.
+
+```sh
+python tools/cats.py <folder with bongo.cat's pictures>       # cuts the cats out, into public/cats
+python tools/score.py public/audio/christmas-songs.mp3        # writes down who plays when, in src/cats/score.ts
+```
 
 ## Sticker pictures
 
