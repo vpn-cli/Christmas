@@ -73,3 +73,25 @@ function Word({ text }: { text: string }) {
     </span>
   );
 }
+
+// The envelope the letter comes in: airmail edging, and a heart to seal it.
+function Envelope() {
+  return (
+    <svg className="envelope__art" viewBox="0 0 120 88" aria-hidden="true">
+      <rect x="4" y="6" width="112" height="76" rx="9" fill="#fff7e6" stroke="#4a1714" strokeWidth="3.4" />
+      <g fill="none" strokeWidth="4" strokeDasharray="9 9">
+        <rect x="10.5" y="12.5" width="99" height="63" rx="5" stroke="#c63a32" />
+        <rect x="10.5" y="12.5" width="99" height="63" rx="5" stroke="#23684a" strokeDashoffset="9" />
+      </g>
+      <path d="M6 9.5 60 51 114 9.5Z" fill="#fdebc8" stroke="#4a1714" strokeWidth="3.4" strokeLinejoin="round" />
+      <path
+        transform="translate(60 51) scale(1.9)"
+        d="M0 7C-9-1.5-6.5-9-2-9-0.8-9 0-7.8 0-6.4 0-7.8 0.8-9 2-9 6.5-9 9-1.5 0 7Z"
+        fill="#c63a32"
+        stroke="#4a1714"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
