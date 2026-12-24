@@ -159,7 +159,7 @@ export function Initial({
         // The picture as it is, in its own colours, whatever the light on the scene.
         <mesh scale={[art.wide, art.tall, 1]} renderOrder={12}>
           <planeGeometry />
-          <meshBasicMaterial map={art.map} transparent alphaTest={0.02} toneMapped={false} side={THREE.DoubleSide} />
+          <meshBasicMaterial map={art.map} transparent alphaTest={0.02} toneMapped={false} side={THREE.DoubleSide} forceSinglePass />
         </mesh>
       )}
       {art === false && <Puffy letter={letter} color={color} />}

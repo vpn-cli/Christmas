@@ -1,14 +1,16 @@
-import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { FOREARM, Figure, SHOULDER, SIZE, UPPER_ARM } from "../figure/Figure";
 import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Run } from "../figure/kit";
-import { STRONG, buildHair, buildKit, type Hair, type Kit } from "../figure/model";
+import { STRONG } from "../figure/measures";
 import type { Look } from "../figure/people";
 import { INITIAL_REACH, Initial, type Letter } from "./initials";
-import { APART, Planet, RADIUS } from "./planet";
+import { APART, RADIUS } from "./places";
+import { Planet } from "./planet";
+import { prepare, rehearse, type World } from "./prepare";
 import { Snowfall } from "./props";
+import { Studio } from "./Studio";
 
 export type Guest = {
   id: string;
@@ -123,19 +125,6 @@ function Lean({ children }: { children: React.ReactNode }) {
   return <group ref={group}>{children}</group>;
 }
 
-// A soft studio built from light panels, so no image has to be downloaded.
-const Studio = memo(function Studio() {
-  return (
-    <Environment resolution={256} environmentIntensity={1.1}>
-      <Lightformer intensity={2.4} position={[0, 5, 3]} scale={[8, 4, 1]} color="#fff6e8" />
-      <Lightformer intensity={1.5} position={[-5, 1, 3]} scale={[3, 6, 1]} color="#ffffff" />
-      <Lightformer intensity={1.1} position={[5, 0, 2]} scale={[3, 6, 1]} color="#ffe9d6" />
-      <Lightformer intensity={1.3} position={[0, -5, 3]} scale={[9, 4, 1]} color="#fff0dc" />
-      <Lightformer intensity={1} position={[0, 0.5, 8]} scale={[8, 5, 1]} color="#ffffff" />
-    </Environment>
-  );
-});
-
 // An unseen shape around a figure that takes the taps, so the pointer is never tested against
 // the figure's many small pieces.
 function Target({ onPoke }: { onPoke: () => void }) {
@@ -239,6 +228,7 @@ function Scene({
   onPoke,
   tags,
   beatLength,
+  world,
 }: {
   // Left to right, as seen.
   guests: Guest[];
@@ -247,26 +237,11 @@ function Scene({
   onPoke: (id: string) => void;
   tags: Tags;
   beatLength: () => number;
+  world: World;
 }) {
   const still = useContext(StillContext);
   const beat = useContext(BeatContext);
-  const [kit, setKit] = useState<Kit | null>(null);
   const marks = useThree((state) => layoutFor(state.size.width / state.size.height).marks);
-
-  // The shapes take a moment to work out, so the card is drawn first.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setKit(buildKit()), 60);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const hairs = useMemo(() => {
-    const hairs: Record<string, Hair> = {};
-    if (!kit) return hairs;
-    for (const guest of guests) {
-      hairs[guest.id] = buildHair(kit, guest.look.hair.spec, guest.look.skin, guest.look.hair.deep);
-    }
-    return hairs;
-  }, [kit, guests]);
 
   const arms = useMemo<[Arm, Arm][]>(() => {
     // The two sides are each other's mirror, so one sum does for both.
@@ -336,26 +311,23 @@ function Scene({
     <RunContext.Provider value={run}>
       <Lean>
         <group ref={planet} position={[0, -RADIUS, 0]}>
-          {kit && <Planet />}
+          <Planet map={world.map} />
         </group>
 
         {guests.map((guest, index) => {
           const { position, lean } = SPOTS[index];
-          const hair = hairs[guest.id];
           return (
             <group key={guest.id} position={position} rotation={[0, 0, lean]}>
-              {kit && hair && (
-                <Figure
-                  kit={kit}
-                  hair={hair}
-                  look={guest.look}
-                  shown={shown}
-                  arms={arms[index]}
-                  delay={0.3 + index * 0.16}
-                  phase={index * 2.1}
-                  poked={pokes[guest.id] ?? 0}
-                />
-              )}
+              <Figure
+                kit={world.kit}
+                hair={world.hairs[guest.id]}
+                look={guest.look}
+                shown={shown}
+                arms={arms[index]}
+                delay={0.3 + index * 0.16}
+                phase={index * 2.1}
+                poked={pokes[guest.id] ?? 0}
+              />
               {/* Their initial, over whatever they wear on their head, upright however they lean */}
               <group
                 position={[0, topOf(guest.look) + (OVER + INITIAL_REACH) * marks, 0]}
@@ -385,19 +357,77 @@ function Scene({
 
 // How often the scene is drawn while it is in the background, in pictures a second.
 const QUIET_RATE = 12;
+// A machine that takes longer than this over a picture, in milliseconds, is given an easier one.
+// It is judged on that many pictures at a time, from a moment after the card has opened.
+const SLOW = 23;
+const JUDGED = 50;
+const SETTLED = 2600;
 
 // Draws the scene: on every frame, or only a few times a second while it is quiet. Everything in it
 // keeps moving at its own pace either way, so it is in step when the full picture comes back.
-function Paint({ quiet }: { quiet: boolean }) {
+function Paint({
+  quiet,
+  shown,
+  thrifty,
+  onSlow,
+}: {
+  quiet: boolean;
+  shown: boolean;
+  // Shadows are drawn anew at every other picture.
+  thrifty: boolean;
+  onSlow: () => void;
+}) {
   const last = useRef(0);
+  const pictures = useRef(0);
+  const judged = useRef({ since: 0, count: 0, spent: 0 });
+
   useFrame(({ gl, scene, camera }) => {
+    if (!shown) return;
     const now = performance.now();
-    if (quiet && now - last.current < 1000 / QUIET_RATE) return;
+    const took = now - last.current;
+    if (quiet && took < 1000 / QUIET_RATE) return;
     last.current = now;
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = !thrifty || pictures.current % 2 === 0;
+    pictures.current++;
     gl.render(scene, camera);
+
+    const j = judged.current;
+    if (quiet || took > 400) {
+      // The letter was open, or the card was out of sight: begin again.
+      j.since = 0;
+      return;
+    }
+    if (!j.since) Object.assign(j, { since: now, count: 0, spent: 0 });
+    if (now - j.since < SETTLED) return;
+    j.count++;
+    j.spent += took;
+    if (j.count < JUDGED) return;
+    if (j.spent / j.count > SLOW) onSlow();
+    Object.assign(j, { count: 0, spent: 0 });
   }, 1);
   return null;
 }
+
+// Gets the scene ready behind the cover, and then says so.
+function Rehearsal({ onProgress, onReady }: { onProgress: (share: number) => void; onReady: () => void }) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  useEffect(() => {
+    let live = true;
+    rehearse(gl, scene, camera, (share) => live && onProgress(share)).then(() => live && onReady());
+    return () => {
+      live = false;
+    };
+  }, [gl, scene, camera, onProgress, onReady]);
+  return null;
+}
+
+// How sharply the scene is drawn at first, in points to a point of the screen, on a large screen
+// and on a phone; and the share of that it goes down to, step by step, on a machine that is slow.
+const SHARP = { large: 1.75, small: 1.5 };
+const EASIER = [1, 0.8, 0.64, 0.5];
 
 export default function Stage({
   guests,
@@ -409,6 +439,8 @@ export default function Stage({
   pokes,
   onPoke,
   tags,
+  onProgress,
+  onReady,
 }: {
   guests: Guest[];
   shown: boolean;
@@ -421,8 +453,15 @@ export default function Stage({
   pokes: Record<string, number>;
   onPoke: (id: string) => void;
   tags: Tags;
+  // How far along it is with getting ready, from 0 to 1, and when it is.
+  onProgress: (share: number) => void;
+  onReady: () => void;
 }) {
+  const [small] = useState(() => Math.min(window.innerWidth, window.innerHeight) < 560);
   const [visible, setVisible] = useState(true);
+  const [world, setWorld] = useState<World | null>(null);
+  const [ready, setReady] = useState(false);
+  const [ease, setEase] = useState(0);
 
   useEffect(() => {
     const handleVisibility = () => setVisible(!document.hidden);
@@ -430,15 +469,35 @@ export default function Stage({
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
 
+  useEffect(() => {
+    let live = true;
+    prepare(guests, small, (share) => live && onProgress(share * 0.55)).then((made) => live && setWorld(made));
+    return () => {
+      live = false;
+    };
+  }, [guests, small, onProgress]);
+
+  const handleRehearsed = useCallback((share: number) => onProgress(0.55 + share * 0.45), [onProgress]);
+  const handleReady = useCallback(() => {
+    setReady(true);
+    onReady();
+  }, [onReady]);
+  const handleSlow = useCallback(() => setEase((step) => Math.min(step + 1, EASIER.length - 1)), []);
+
+  const sharp = Math.min(window.devicePixelRatio, small ? SHARP.small : SHARP.large) * EASIER[ease];
+  const thrifty = small || ease > 0;
+  const shadow = small ? 1024 : 2048;
+
   return (
     <Canvas
       shadows
-      dpr={quiet ? 0.5 : [1, 1.75]}
+      dpr={quiet ? 0.5 : sharp}
       camera={{ position: [0, 4, 20], fov: FOV }}
-      frameloop={visible ? "always" : "never"}
+      // Once it is ready it waits, without drawing, until the cover opens.
+      frameloop={visible && (shown || !ready) ? "always" : "never"}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
     >
-      <Paint quiet={quiet} />
+      <Paint quiet={quiet} shown={shown} thrifty={thrifty} onSlow={handleSlow} />
       <Frame tallest={Math.max(...guests.map((guest) => topOf(guest.look)))} />
       <Studio />
       <ambientLight intensity={0.5} />
@@ -447,7 +506,7 @@ export default function Stage({
         intensity={1.9}
         color="#fff4e4"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadow, shadow]}
         shadow-bias={-0.0006}
         shadow-normalBias={0.03}
         shadow-radius={6}
@@ -457,7 +516,20 @@ export default function Stage({
 
       <StillContext.Provider value={still}>
         <BeatContext.Provider value={beat}>
-          <Scene guests={guests} shown={shown} pokes={pokes} onPoke={onPoke} tags={tags} beatLength={beatLength} />
+          {world && (
+            <>
+              <Scene
+                guests={guests}
+                shown={shown}
+                pokes={pokes}
+                onPoke={onPoke}
+                tags={tags}
+                beatLength={beatLength}
+                world={world}
+              />
+              <Rehearsal onProgress={handleRehearsed} onReady={handleReady} />
+            </>
+          )}
         </BeatContext.Provider>
       </StillContext.Provider>
     </Canvas>
