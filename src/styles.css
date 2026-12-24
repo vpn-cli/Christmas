@@ -422,7 +422,9 @@ img.sticker__art {
   }
 }
 
-/* Names at the figures' feet. The scene moves each tag to its place. */
+/* The names, kept for the keyboard: each is the way to make its figure jump without a mouse. The
+   letters over the heads say who is who, so a name is unseen until Tab reaches it, and a tap
+   there goes through to the figure. The scene moves each to its figure's feet. */
 .nametags {
   position: absolute;
   inset: 0;
@@ -435,7 +437,7 @@ img.sticker__art {
   top: 0;
   left: 0;
   transform: translate(-50%, -50%);
-  pointer-events: auto;
+  pointer-events: none;
   padding: 2px 14px 4px;
   border: 2.5px solid var(--ink);
   border-radius: 999px;
@@ -449,7 +451,7 @@ img.sticker__art {
   box-shadow: 0 3px 0 var(--ink);
   rotate: -3deg;
   opacity: 0;
-  transition: opacity 0.4s ease-out 1.3s;
+  transition: opacity 0.2s ease-out;
 }
 
 /* Stuck on by hand, so no two sit quite the same way. */
@@ -462,7 +464,7 @@ img.sticker__art {
   rotate: -1.5deg;
 }
 
-.is-open .nametag {
+.is-open .nametag:focus-visible {
   opacity: 1;
 }
 
