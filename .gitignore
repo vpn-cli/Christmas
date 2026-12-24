@@ -3,11 +3,3 @@ dist
 .taste-skill
 .vercel
 *.log
-
-# Sticker pictures copied from the Spotify project. They stay on this laptop.
-public/stickers/
-
-# The song, which is Beebo's, and the bongo cats, cut out of StrayRogue's drawing. They stay here too.
-public/audio/
-public/cats/
-tools/pictures/
