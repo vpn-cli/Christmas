@@ -281,8 +281,6 @@ button {
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
-  filter: drop-shadow(0 3px 2px rgb(70 12 9 / 0.3));
-  opacity: 0;
   scale: 0.4;
   transition:
     opacity 0.3s ease-out,
@@ -295,20 +293,23 @@ button {
   scale: 1;
 }
 
-/* A cat's shadow is in its picture. One worked out here would be worked out again at every movement. */
-.sticker--cat {
-  filter: none;
-}
-
 .sticker:active {
   cursor: grabbing;
 }
 
-.sticker__art {
+.sticker__art,
+.sticker__cut {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* The shadow a sticker throws is drawn with its picture, once. Thrown by the sticker itself it is worked
+   out again at every step as the sticker comes in, and the first time that is asked of a browser it stops
+   everything for a moment to learn how. A cat's shadow is in its picture already. */
+.sticker__cut {
+  filter: drop-shadow(0 3px 2px rgb(70 12 9 / 0.3));
 }
 
 img.sticker__art {

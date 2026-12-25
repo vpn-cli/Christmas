@@ -58,7 +58,7 @@ function Sticker({ spot, order, still, quiet }: { spot: Spot; order: number; sti
     <button
       ref={button}
       type="button"
-      className={"cat" in spot ? "sticker sticker--cat" : "sticker"}
+      className="sticker"
       aria-label={`${label} sticker`}
       style={
         {
@@ -101,17 +101,19 @@ function Sticker({ spot, order, still, quiet }: { spot: Spot; order: number; sti
     >
       {drawn ? (
         // Remounting the drawing restarts its wiggle.
-        <svg key={wiggle} className={wiggle ? "sticker__art is-wiggling" : "sticker__art"} viewBox="-9 -9 118 118" aria-hidden="true">
-          <g filter="url(#sticker-edge)">
-            <drawn.Art />
-          </g>
-        </svg>
+        <span key={wiggle} className={wiggle ? "sticker__art is-wiggling" : "sticker__art"}>
+          <svg className="sticker__cut" viewBox="-9 -9 118 118" aria-hidden="true">
+            <g filter="url(#sticker-edge)">
+              <drawn.Art />
+            </g>
+          </svg>
+        </span>
       ) : "cat" in spot ? (
         <span key={wiggle} className={wiggle ? "sticker__art is-wiggling" : "sticker__art"}>
           <Cat id={spot.cat} still={still} quiet={quiet} />
         </span>
       ) : (
-        <img className="sticker__art" src={`${import.meta.env.BASE_URL}stickers/${(spot as { file: string }).file}`} alt="" draggable={false} />
+        <img className="sticker__art sticker__cut" src={`${import.meta.env.BASE_URL}stickers/${(spot as { file: string }).file}`} alt="" draggable={false} />
       )}
     </button>
   );
