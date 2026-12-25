@@ -33,6 +33,8 @@ There is no server and no database: the card is a folder of files, so all the wo
 - **It steps down by itself.** Where drawing is slow, the picture gets a little coarser until it is smooth. Behind the open letter it is drawn only a few times a second.
 - **Browsers keep what they have.** `vercel.json` lets them keep the built files, whose names change with their contents, for a year, and the pictures and the song for an hour before asking again.
 
+What a chat app shows when the link is shared is in the head of `index.html`, with `public/preview.jpg`, a picture of the wrapping. Some apps cut a square out of its middle, so what matters is inside that square.
+
 ## Where it is
 
 The card is at https://ava-greet.vercel.app, as the project "ava" on Vercel.
