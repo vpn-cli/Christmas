@@ -78,7 +78,10 @@ button {
   --unit: min(1vw, calc(var(--vh) * 2.1));
   position: relative;
   height: calc(var(--vh) * 100);
+  /* What runs over the edge is cut off. `hidden` alone can still be scrolled by the browser itself, as when
+     it moves to what has the focus, and then the whole card sits askew. */
   overflow: hidden;
+  overflow: clip;
   /* Wrapping paper with small dots, lit from above as a card held under a lamp. */
   background:
     radial-gradient(circle, rgb(255 243 220 / 0.085) 2.2px, transparent 2.8px) 0 0 / 38px 38px,
@@ -1238,6 +1241,7 @@ img.sticker__art {
   inset: 0;
   z-index: 10;
   overflow: hidden;
+  overflow: clip;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
