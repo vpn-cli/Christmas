@@ -41,7 +41,7 @@ The card is at https://ava-greet.vercel.app, as the project "ava" on Vercel.
 
 A push to `main` on GitHub publishes it. `.github/workflows/pipeline.yml` first type-checks and builds what was pushed on a clean machine, which it also does for every pull request. If that passes on `main`, it builds the card with Vercel's tool, publishes it, and asks the live address for an answer. Vercel's own link to GitHub is switched off in `vercel.json`, so nothing goes out that has not passed the check.
 
-The pipeline reads three secrets of the repository on GitHub: `VERCEL_TOKEN`, a token made in the Vercel account's settings, and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, which are in `.vercel/project.json` once `vercel link` has run.
+The pipeline reads three secrets of the repository on GitHub: `VERCEL_TOKEN`, a token made in the Vercel account's settings, and `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, which are in `.vercel/project.json` once `vercel link` has run. Without the token the publishing is skipped, and the live card stays as it is.
 
 It can still be published from the laptop, with version 47.2.2 or later of Vercel's command line tool:
 

@@ -1,7 +1,8 @@
 name: Pipeline
 
 # What is pushed to main, and every pull request, is type-checked and built on a clean machine.
-# What is on main is then published to the live address, if the check passed.
+# What is on main is then published to the live address, if the check passed. Until the repository has
+# the secret VERCEL_TOKEN, publishing is skipped.
 on:
   push:
     branches: [main]
@@ -22,7 +23,19 @@ jobs:
     name: Type check and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      can-publish: ${{ steps.token.outputs.there }}
     steps:
+      # Only whether there is one. The token itself is not handed to this job.
+      - name: Is there a token to publish with
+        id: token
+        env:
+          THERE: ${{ secrets.VERCEL_TOKEN != '' }}
+        run: |
+          echo "there=$THERE" >> "$GITHUB_OUTPUT"
+          if [ "$THERE" != true ]; then
+            echo "::notice::There is no VERCEL_TOKEN secret, so this run publishes nothing. The live card stays as it is."
+          fi
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -37,7 +50,7 @@ jobs:
   publish:
     name: Publish to Vercel
     needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.check.outputs.can-publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
