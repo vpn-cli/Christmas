@@ -10,6 +10,8 @@ Three chibi figures hold hands and run on a little snowy Earth that turns under 
 
 Vite, React, TypeScript and three.js (through react-three-fiber). The figures, the planet, the buildings and the drawn stickers are all built in code, and there are no model files. A music box plays "Jingle Bells" with the Web Audio API where the card's own song is missing.
 
+Visits are counted with Vercel Web Analytics (`<Analytics />` in `src/main.tsx`). It counts only on the live address, not on the dev server.
+
 ## Run it
 
 ```sh
