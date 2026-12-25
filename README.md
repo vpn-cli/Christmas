@@ -10,7 +10,7 @@ Three chibi figures hold hands and run on a little snowy Earth that turns under 
 
 Vite, React, TypeScript and three.js (through react-three-fiber). The figures, the planet, the buildings and the drawn stickers are all built in code, and there are no model files. A music box plays "Jingle Bells" with the Web Audio API where the card's own song is missing.
 
-Visits are counted with Vercel Web Analytics (`<Analytics />` in `src/main.tsx`). It counts only on the live address, not on the dev server.
+Visits are counted with Vercel Web Analytics and PostHog, on the live address only. PostHog is also told when the card is unwrapped, a friend is tapped, the letter is opened, or the music is switched on or off. Nothing written on the card or in the letter is sent, and the screen is not recorded. All of that is in `src/analytics.ts`. To leave your own browser out, open the card once with `?me=1` at the end of its address; `?me=0` puts it back.
 
 ## Run it
 

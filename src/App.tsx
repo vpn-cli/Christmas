@@ -1,4 +1,5 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { track } from "./analytics";
 import { allowSound, beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
@@ -165,6 +166,7 @@ export default function App() {
     setOpened(true);
     startMusic();
     setSound(true);
+    track("card_unwrapped");
   }, [asked, ready, opened]);
 
   useEffect(() => {
@@ -182,12 +184,14 @@ export default function App() {
     if (sound) stopMusic();
     else startMusic();
     setSound(!sound);
+    track("music_toggled", { on: !sound });
   };
 
   const poke = useCallback(
     (id: string) => {
       setPokes((counts) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }));
       flourish();
+      track("friend_tapped", { who: id === HOST.id ? "host" : id === FRIENDS[0].id ? "friend_1" : "friend_2" });
       const person = people.find((candidate) => candidate.id === id);
       window.clearTimeout(noteTimer.current);
       if (person?.note) {
@@ -205,6 +209,7 @@ export default function App() {
   const openLetter = () => {
     setLetter(true);
     flourish();
+    track("letter_opened");
   };
   const closeLetter = useCallback(() => setLetter(false), []);
   // Behind the open letter the scene is blurred and dimmed, so it is drawn small and only a few

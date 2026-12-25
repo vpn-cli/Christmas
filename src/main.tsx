@@ -6,10 +6,11 @@ import "@fontsource-variable/nunito";
 import "@fontsource-variable/caveat";
 import "./styles.css";
 import App from "./App";
+import { counted } from "./analytics";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
-    <Analytics />
+    {counted && <Analytics />}
   </StrictMode>
 );
