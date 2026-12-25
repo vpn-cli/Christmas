@@ -14,6 +14,15 @@
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-doors: cubic-bezier(0.7, 0, 0.2, 1);
+
+  /* A hundredth of the height that can be seen, without the browser's own bars. */
+  --vh: 1vh;
+}
+
+@supports (height: 1dvh) {
+  :root {
+    --vh: 1dvh;
+  }
 }
 
 *,
@@ -66,9 +75,10 @@ button {
 }
 
 .card {
+  /* What the stickers are measured in */
+  --unit: min(1vw, calc(var(--vh) * 2.1));
   position: relative;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(var(--vh) * 100);
   overflow: hidden;
   /* Wrapping paper with small dots, lit from above as a card held under a lamp. */
   background:
@@ -136,12 +146,9 @@ button {
 /* The greeting */
 .wish {
   position: absolute;
-  top: clamp(64px, 10.5vh, 112px);
   left: 0;
   right: 0;
   z-index: 2;
-  padding-inline: 20px;
-  text-align: center;
   pointer-events: none;
 }
 
@@ -149,8 +156,6 @@ button {
   margin: 0;
   font-family: var(--display);
   font-weight: 700;
-  font-size: clamp(3.4rem, 8.4vw, 7.4rem);
-  line-height: 1;
   letter-spacing: 0.012em;
 }
 
@@ -188,17 +193,14 @@ button {
 @media (min-aspect-ratio: 5/4) {
   /* It stands a little over the middle, to leave the band its place at the bottom. */
   .wish {
-    top: auto;
-    bottom: 27.5vh;
+    bottom: calc(var(--vh) * 27.5);
     left: 5vw;
     right: auto;
     width: 34vw;
-    padding: 0;
-    text-align: left;
   }
 
   .wish h1 {
-    font-size: min(6.3vw, 14.6vh);
+    font-size: min(6.3vw, var(--vh) * 14.6);
     line-height: 0.98;
   }
 
@@ -208,25 +210,43 @@ button {
     margin-left: 0;
   }
 
-  .hint {
-    left: 26%;
+  .wish__room {
+    display: none;
   }
 }
 
-@media (max-aspect-ratio: 4/5) {
+/* An upright screen is one column: the greeting, then the friends with all the room there is, then the
+   letter, and the band along the bottom. */
+@media (max-aspect-ratio: 5/4) {
+  .card {
+    --unit: min(1vw, calc(var(--vh) * 0.62));
+    --band: calc(var(--unit) * 23.5 + env(safe-area-inset-bottom));
+  }
+
   .wish {
-    top: clamp(58px, 9.5vh, 92px);
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(62px, calc(var(--vh) * 9), calc(env(safe-area-inset-top) + 56px)) 16px calc(var(--band) + var(--unit) * 3);
   }
 
   .wish h1 {
-    font-size: clamp(2.8rem, 14.6vw, 4.9rem);
-    line-height: 0.98;
+    font-size: min(9.6vw, calc(var(--vh) * 6.6));
+    line-height: 1.15;
+    white-space: nowrap;
   }
 
-  .wish h1 .word {
-    display: block;
-    width: max-content;
-    margin-inline: auto;
+  .wish__room {
+    flex: 1;
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .wish__post {
+    position: relative;
+    width: min(90vw, 560px);
   }
 }
 
@@ -377,7 +397,7 @@ img.sticker__art {
 .note {
   position: absolute;
   left: 50%;
-  bottom: clamp(56px, 9vh, 96px);
+  bottom: clamp(56px, var(--vh) * 9, 96px);
   z-index: 6;
   width: min(86vw, 420px);
   padding: 14px 22px 16px;
@@ -412,9 +432,10 @@ img.sticker__art {
   }
 }
 
+/* What there is to try. On a wide card it is at the foot of the scene. */
 .hint {
-  position: absolute;
-  left: 0;
+  position: fixed;
+  left: 26%;
   right: 0;
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 2;
@@ -440,6 +461,44 @@ img.sticker__art {
 
 .is-open .hint {
   opacity: 1;
+}
+
+.is-open .hint.is-known {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* On an upright card it is on the ground at their feet, and leaves by itself. */
+@media (max-aspect-ratio: 5/4) {
+  .hint {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 9px);
+  }
+
+  .hint span {
+    padding: 2px 12px 3px;
+    font-size: 0.8125rem;
+  }
+
+  .is-open .hint {
+    animation: hint 7s ease-out 3.2s both;
+  }
+
+  .is-open .hint.is-known {
+    animation: none;
+  }
+}
+
+@keyframes hint {
+  0%,
+  100% {
+    opacity: 0.001;
+  }
+  7%,
+  92% {
+    opacity: 1;
+  }
 }
 
 .sound {
@@ -526,11 +585,11 @@ img.sticker__art {
 /* The envelope under the greeting: airmail, with who it is for and what it is. All of it is the
    button that opens the letter inside. */
 .envelope {
-  --tall: min(25vh, 14.4vw);
+  --tall: min(var(--vh) * 25, 14.4vw);
   position: relative;
   display: block;
-  width: min(34vw, 62vh);
-  margin-top: 3vh;
+  width: min(34vw, var(--vh) * 62);
+  margin-top: calc(var(--vh) * 3);
   color: var(--ink);
   text-align: left;
   pointer-events: auto;
@@ -669,9 +728,61 @@ img.sticker__art {
 
 @media (max-aspect-ratio: 5/4) {
   .envelope {
-    --tall: clamp(116px, 15vh, 190px);
-    width: min(86vw, 390px);
-    margin: 10px auto 0;
+    --tall: clamp(80px, calc(var(--unit) * 20), 140px);
+    width: min(100%, calc(var(--tall) * 4.1));
+    margin: 0 auto;
+    rotate: -1deg;
+  }
+}
+
+/* On a phone it is a slip of a letter, no larger than it need be: who it is for has just been read on the
+   label. */
+@media (max-aspect-ratio: 5/4) and (max-width: 640px) {
+  .envelope {
+    --tall: clamp(64px, calc(var(--unit) * 18), 96px);
+    width: min(100%, calc(var(--tall) * 4.5));
+  }
+
+  .envelope__paper {
+    align-content: center;
+    row-gap: calc(var(--tall) * 0.09);
+    padding: 0 calc(var(--tall) * 0.16) 0 calc(var(--tall) * 0.74);
+  }
+
+  .envelope__to {
+    display: none;
+  }
+
+  .envelope__say {
+    font-size: calc(var(--tall) * 0.25);
+  }
+
+  .envelope__open {
+    margin-left: 0;
+    font-size: calc(var(--tall) * 0.185);
+  }
+
+  .envelope__stamp {
+    --stamp: calc(var(--tall) * 0.52);
+    top: calc(var(--tall) * 0.17);
+    right: calc(var(--tall) * 0.13);
+  }
+
+  .envelope__rider {
+    left: calc(var(--tall) * -0.06);
+    bottom: calc(var(--tall) * -0.07);
+    width: calc(var(--tall) * 0.76);
+  }
+
+  .card::before {
+    display: none;
+  }
+
+  .sound {
+    top: max(10px, env(safe-area-inset-top));
+    right: 10px;
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -699,7 +810,7 @@ img.sticker__art {
 
 .letter__card {
   --page: #fff3dc;
-  --card: min(92vw, 146vh, 1180px);
+  --card: min(92vw, var(--vh) * 146, 1180px);
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -989,11 +1100,10 @@ img.sticker__art {
 /* On a phone held sideways the card is as wide as the screen, and most of it is for the words. */
 @media (min-aspect-ratio: 5/4) and (max-height: 520px) {
   .letter__card {
-    --card: min(92vw, 200vh);
+    --card: min(92vw, var(--vh) * 200);
     grid-template-columns: 2fr 3fr;
     aspect-ratio: auto;
-    height: 92vh;
-    height: 92dvh;
+    height: calc(var(--vh) * 92);
   }
 
   .letter__foot img {
@@ -1010,11 +1120,10 @@ img.sticker__art {
    where they do not both fit it is the picture that gets smaller first. */
 @media (max-aspect-ratio: 5/4) {
   .letter__card {
-    --card: min(92vw, 66vh, 760px);
+    --card: min(92vw, var(--vh) * 66, 760px);
     display: flex;
     flex-direction: column;
-    max-height: 93vh;
-    max-height: 93dvh;
+    max-height: calc(var(--vh) * 93);
     aspect-ratio: auto;
     rotate: 0deg;
   }

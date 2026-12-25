@@ -38,20 +38,26 @@ const START = 2.3;
 // a small planet would spin too fast otherwise.
 const STEP = 2 * LEG * SIZE * Math.sin(STRIDE) * 0.8;
 
-// How the card is laid out for a screen of this shape: how far right of the middle the scene sits
-// (as a share of the width), how high the friends' feet and the top of the scene come (as shares of
-// the height, from the bottom), how far to each side the friends may reach, and how large the
-// initials over their heads are.
-export function layoutFor(aspect: number) {
+// Where the friends may be on the card: from how high to how high, as shares of its height from the bottom.
+export type Room = { top: number; bottom: number };
+
+// How much of the ground shows under their feet there.
+const GROUND = 0.085;
+
+// How the card is laid out: how far right of the middle the scene sits (as a share of the width), how high
+// the friends' feet and the top of the scene come (as shares of the height, from the bottom), how far to
+// each side the friends may reach, and how large the initials over their heads are.
+function layoutFor(room: Room | null) {
   // On a wide screen the greeting takes the left, and the scene the rest.
-  if (aspect >= 1.25) return { shift: 0.13, feet: 0.38, top: 0.925, reach: 0.5, marks: 1 };
-  if (aspect >= 0.8) return { shift: 0, feet: 0.33, top: 0.665, reach: 0.96, marks: 0.9 };
-  // A phone has the envelope just over their heads, so the initials are small there.
-  return { shift: 0, feet: 0.285, top: 0.582, reach: 0.96, marks: 0.7 };
+  if (!room) return { shift: 0.13, feet: 0.38, top: 0.925, reach: 0.5, marks: 1 };
+  // On an upright one they have the middle. They are small enough there for the planet under them to be
+  // seen from side to side, as the ball it is. One of them has a broad hat, so the scene sits a little to
+  // the left.
+  return { shift: -0.012, feet: room.bottom + GROUND, top: room.top, reach: 0.74, marks: 0.86 };
 }
 
 // Sets the camera so the friends fill their part of the card, whatever the screen's shape.
-function Frame({ tallest }: { tallest: number }) {
+function Frame({ tallest, room }: { tallest: number; room: Room | null }) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
 
@@ -60,7 +66,7 @@ function Frame({ tallest }: { tallest: number }) {
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     const cos = Math.cos(PITCH);
     const sin = Math.sin(PITCH);
-    const { shift, feet, top, reach, marks } = layoutFor(aspect);
+    const { shift, feet, top, reach, marks } = layoutFor(room);
     const halfWidth = APART + 1.55;
     // The top of the tallest thing in the scene: the initial over the tallest friend.
     const ceiling = tallest + (OVER + INITIAL_REACH * 2) * marks;
@@ -72,19 +78,19 @@ function Frame({ tallest }: { tallest: number }) {
       const depth = -(qy * sin + qz * cos);
       return { across: x / (depth * tan * aspect), up: ((qy * cos - qz * sin) / (depth * tan) + 1) / 2 };
     };
-    // The camera's height that puts the top of the planet where the friends' feet should be.
-    const heightFor = (distance: number) => {
+    // The camera's height that puts the top of the planet, where the friends' feet are, that high up.
+    const heightFor = (distance: number, up: number) => {
       let low = -10;
       let high = 40;
       for (let i = 0; i < 40; i++) {
         const middle = (low + high) / 2;
-        if (seen(0, 0, 0, middle, distance).up > feet) low = middle;
+        if (seen(0, 0, 0, middle, distance).up > up) low = middle;
         else high = middle;
       }
       return (low + high) / 2;
     };
     const fits = (distance: number) => {
-      const height = heightFor(distance);
+      const height = heightFor(distance, feet);
       return seen(0, ceiling, 0, height, distance).up <= top && seen(halfWidth, 2.4, 0, height, distance).across <= reach;
     };
     let near = 6;
@@ -95,12 +101,15 @@ function Frame({ tallest }: { tallest: number }) {
       else near = middle;
     }
     camera.fov = FOV;
-    camera.position.set(0, heightFor(far), far);
+    // Where it is the width that keeps them from being larger, there is room to spare over their heads.
+    // They stand high in it, so that more of the planet is seen under them.
+    const spare = Math.max(0, top - seen(0, ceiling, 0, heightFor(far, feet), far).up);
+    camera.position.set(0, heightFor(far, feet + (room ? spare * 0.64 : 0)), far);
     camera.rotation.set(-PITCH, 0, 0);
     if (shift) camera.setViewOffset(size.width, size.height, -shift * size.width, 0, size.width, size.height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
-  }, [camera, size, tallest]);
+  }, [camera, size, tallest, room]);
 
   return null;
 }
@@ -186,6 +195,7 @@ function Scene({
   tags,
   beatLength,
   world,
+  room,
 }: {
   // Left to right, as seen.
   guests: Guest[];
@@ -195,10 +205,11 @@ function Scene({
   tags: Tags;
   beatLength: () => number;
   world: World;
+  room: Room | null;
 }) {
   const still = useContext(StillContext);
   const beat = useContext(BeatContext);
-  const marks = useThree((state) => layoutFor(state.size.width / state.size.height).marks);
+  const { marks } = layoutFor(room);
 
   // Everyone's joints, and where they stand, for the hands they hold.
   const holders = useMemo<Holder[]>(
@@ -285,20 +296,18 @@ function Scene({
                 phase={index * 2.1}
                 poked={pokes[guest.id] ?? 0}
               />
-              {/* Their initial, over whatever they wear on their head, upright however they lean */}
-              <group
-                position={[0, topOf(guest.look) + (OVER + INITIAL_REACH) * marks, 0]}
-                rotation={[0, 0, -lean]}
-                scale={marks}
-              >
-                <Initial
-                  letter={guest.initial.letter}
-                  color={guest.initial.color}
-                  picture={guest.initial.picture}
-                  shown={shown}
-                  delay={1.3 + index * 0.18}
-                  phase={index * 1.9}
-                />
+              {/* Their initial, straight up over whatever they wear on their head, however they lean */}
+              <group position={[0, topOf(guest.look), 0]} rotation={[0, 0, -lean]} scale={marks}>
+                <group position={[0, OVER + INITIAL_REACH, 0]}>
+                  <Initial
+                    letter={guest.initial.letter}
+                    color={guest.initial.color}
+                    picture={guest.initial.picture}
+                    shown={shown}
+                    delay={1.3 + index * 0.18}
+                    phase={index * 1.9}
+                  />
+                </group>
               </group>
               <Target onPoke={() => onPoke(guest.id)} />
               <Anchor tag={() => tags.current.get(guest.id)} at={[0, -0.5, 1.1]} />
@@ -391,6 +400,7 @@ const EASIER = [1, 0.8, 0.64, 0.5];
 
 export default function Stage({
   guests,
+  room,
   shown,
   still,
   quiet,
@@ -403,6 +413,8 @@ export default function Stage({
   onReady,
 }: {
   guests: Guest[];
+  // Where the friends go, where the page leaves them a space.
+  room: Room | null;
   shown: boolean;
   still: boolean;
   // In the background, behind the letter: drawn small and seldom.
@@ -458,7 +470,7 @@ export default function Stage({
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
     >
       <Paint quiet={quiet} shown={shown} thrifty={thrifty} onSlow={handleSlow} />
-      <Frame tallest={Math.max(...guests.map((guest) => topOf(guest.look)))} />
+      <Frame tallest={Math.max(...guests.map((guest) => topOf(guest.look)))} room={room} />
       <Studio />
       <ambientLight intensity={0.5} />
       <directionalLight
@@ -486,6 +498,7 @@ export default function Stage({
                 tags={tags}
                 beatLength={beatLength}
                 world={world}
+                room={room}
               />
               <Rehearsal onProgress={handleRehearsed} onReady={handleReady} />
             </>

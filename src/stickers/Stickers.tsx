@@ -3,24 +3,21 @@ import { ting } from "../audio/music";
 import { Cat, FRAME, type CatId } from "../cats/Cat";
 import { ART, type StickerId } from "./art";
 
-// Where a sticker is stuck: its middle, as a share of the card, its width as a share of the card's
-// width, and its tilt. A sticker is one of the card's own drawings (`art`), one of the sticker pictures
+// Where a sticker is stuck: its middle, as a share of the card, or for `up` how far its foot is from the
+// bottom; its width; and its tilt. Sizes are in the card's own unit (`--unit`), about a hundredth of its
+// width. A sticker is one of the card's own drawings (`art`), one of the sticker pictures
 // in public/stickers (`file`), which are shown just as they are, or a bongo cat (`cat`).
-type Spot = { x: number; y: number; size: number; tilt: number } & (
+type Spot = { x: number; size: number; tilt: number } & ({ y: number } | { up: number }) & (
   | { art: StickerId }
   | { file: string; label: string }
   | { cat: CatId; label: string }
 );
 
-// A phone held upright has room for a few, in the corners and beside the scene.
+// An upright card is for the friends and the letter. There is only the band, along the bottom.
 const UPRIGHT: Spot[] = [
-  { art: "star", x: 12, y: 9, size: 15, tilt: -14 },
-  { file: "snoopy-v1/r2c3.png", label: "Snoopy in a bobble hat", x: 86, y: 13.5, size: 19, tilt: 10 },
-  { art: "holly", x: 30, y: 44.5, size: 11, tilt: -20 },
-  { file: "snoopy-winter/happy-dance.webp", label: "Snoopy dancing", x: 70, y: 44.5, size: 15, tilt: 10 },
-  { cat: "drums", label: "Bongo Cat on the bongos", x: 18.5, y: 86.5, size: 31, tilt: -3 },
-  { cat: "tune", label: "Bongo Cat on the marimba", x: 51, y: 88, size: 33.9, tilt: 2 },
-  { cat: "shaker", label: "Bongo Cat on the tambourine", x: 82.5, y: 86.5, size: 26.9, tilt: -2 },
+  { cat: "drums", label: "Bongo Cat on the bongos", x: 19, up: 2.6, size: 24, tilt: -3 },
+  { cat: "tune", label: "Bongo Cat on the marimba", x: 50.5, up: 1.2, size: 26.2, tilt: 2 },
+  { cat: "shaker", label: "Bongo Cat on the tambourine", x: 81.5, up: 3.2, size: 20.8, tilt: -2 },
 ];
 
 // On a wide screen the greeting is on the left, so they gather above and below it, and down the right.
@@ -66,8 +63,9 @@ function Sticker({ spot, order, still, quiet }: { spot: Spot; order: number; sti
       style={
         {
           left: `${spot.x}%`,
-          top: `${spot.y}%`,
-          "--size": `min(${spot.size}vw, ${(spot.size * 2.1).toFixed(1)}vh)`,
+          ...("up" in spot && { bottom: `calc(var(--unit) * ${spot.up} + env(safe-area-inset-bottom))`, marginTop: 0 }),
+          ...("y" in spot && { top: `${spot.y}%` }),
+          "--size": `calc(var(--unit) * ${spot.size})`,
           "--tilt": `${spot.tilt}deg`,
           "--order": order,
           ...("cat" in spot && { "--ratio": FRAME[spot.cat].wide / FRAME[spot.cat].high }),

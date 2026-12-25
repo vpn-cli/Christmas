@@ -1,8 +1,9 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { allowSound, beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
 import { Envelope, STICKERS } from "./letter/Mail";
+import type { Room } from "./scene/Stage";
 import { Stickers } from "./stickers/Stickers";
 
 // The scene is the heavy part, so the cover is shown first and the scene loads behind it.
@@ -17,6 +18,25 @@ function useReducedMotion() {
     return () => query.removeEventListener("change", handleChange);
   }, []);
   return reduced;
+}
+
+// Where on an upright card the friends go: in the space the page leaves between the greeting and the letter.
+// On a wide one there is no such space, and the scene has a place of its own.
+function useRoom() {
+  const node = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<Room | null>(null);
+  useLayoutEffect(() => {
+    const space = node.current;
+    if (!space) return;
+    const observer = new ResizeObserver(() => {
+      const { top, bottom, height } = space.getBoundingClientRect();
+      const page = space.parentElement!.getBoundingClientRect();
+      setRoom(height ? { top: (page.bottom - top) / page.height, bottom: (page.bottom - bottom) / page.height } : null);
+    });
+    observer.observe(space);
+    return () => observer.disconnect();
+  }, []);
+  return [node, room] as const;
 }
 
 const BULBS = ["#fff3dc", "#f3b53a", "#7fd0a4", "#ffb9ae"];
@@ -114,6 +134,7 @@ export default function App() {
   const [pokes, setPokes] = useState<Record<string, number>>({});
   const [note, setNote] = useState<{ name: string; text: string } | null>(null);
   const [letter, setLetter] = useState(false);
+  const [space, room] = useRoom();
   const envelope = useRef<HTMLButtonElement>(null);
   const noteTimer = useRef<number | undefined>(undefined);
   // The scene keeps each name tag at its figure's feet.
@@ -202,6 +223,7 @@ export default function App() {
             <Suspense fallback={null}>
               <Stage
                 guests={people}
+                room={room}
                 shown={opened}
                 still={still}
                 quiet={quiet}
@@ -257,7 +279,14 @@ export default function App() {
             <Word text="Merry" />
             <Word text="Christmas" />
           </h1>
-          <Envelope to={names} from={HOST.name} ref={envelope} onOpen={openLetter} />
+          <div className="wish__room" ref={space} />
+          <div className="wish__post">
+            {/* Until someone has done it */}
+            <p className={Object.keys(pokes).length ? "hint is-known" : "hint"}>
+              <span>Tap anyone to make us jump</span>
+            </p>
+            <Envelope to={names} from={HOST.name} ref={envelope} onOpen={openLetter} />
+          </div>
         </header>
 
         <Stickers still={still} quiet={quiet} />
@@ -268,10 +297,6 @@ export default function App() {
             <p className="note__text">{note.text}</p>
           </aside>
         )}
-
-        <p className="hint">
-          <span>Tap anyone to make us jump</span>
-        </p>
 
         <button
           type="button"
