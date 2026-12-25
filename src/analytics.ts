@@ -5,7 +5,7 @@ import type posthogSlim from "posthog-js/dist/module.slim";
 // card or in the letter, and nothing is recorded from the screen.
 
 // The project's public key. It can only send events in, not read them.
-const KEY = "";
+const KEY = "phc_yXqUK6W5AGziHTzZ8FfNKCHL5tmJ5dTuKMAbba7KVbw7";
 // vercel.json passes this path on to PostHog.
 const HOST = "/ingest";
 
