@@ -10,7 +10,18 @@ Three chibi figures hold hands and run on a little snowy Earth that turns under 
 
 Vite, React, TypeScript and three.js (through react-three-fiber). The figures, the planet, the buildings and the drawn stickers are all built in code, and there are no model files. A music box plays "Jingle Bells" with the Web Audio API where the card's own song is missing.
 
-Visits are counted with Vercel Web Analytics and PostHog, on the live address only. PostHog is also told when the card is unwrapped, a friend is tapped, the letter is opened, or the music is switched on or off. Nothing written on the card or in the letter is sent, and the screen is not recorded. All of that is in `src/analytics.ts`. To leave your own browser out, open the card once with `?me=1` at the end of its address; `?me=0` puts it back.
+## Who comes by
+
+Visits are counted with Vercel Web Analytics and PostHog, on the live address only. PostHog is also told when the card is unwrapped, a friend is tapped, the letter is opened, or the music is switched on or off (`src/analytics.ts`).
+
+PostHog records the visit as well, so that it can be watched again (`src/recording.ts`):
+
+- **What the letter says, and every name, is masked** before it leaves the browser. In a recording all words are rows of stars, except the greeting, "Unwrap to open", "Open your speed mail" and "Tap anyone to make us jump".
+- **The scene is a few small pictures, not a film:** one a second, one every two seconds on a phone, and one every five in a browser that cannot write WebP. There are none while the letter is open, and no more once a slow machine has had to step down.
+- **What moves by its inline style stands still:** the bongo cats, and a sticker that is dragged. Following the cats cost more than all the rest of the recording.
+- **The recorder is one of the card's own files,** fetched after the scene. In PostHog, "Record user sessions" has to be on in the project's settings.
+
+To leave your own browser out of all of it, open the card once with `?me=1` at the end of its address. The card then says so, with the code that this browser's earlier visits go by on PostHog's dashboard, if it had any. `?me=0` puts it back. Each browser on each device keeps this for itself.
 
 ## Run it
 

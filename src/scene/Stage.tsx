@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { film } from "../analytics";
 import { Figure } from "../figure/Figure";
 import { BeatContext, LEG, RunContext, STRIDE, StillContext, springTo, type Arm, type Joints, type Run } from "../figure/kit";
 import { SIZE, STRONG } from "../figure/measures";
@@ -378,6 +379,27 @@ function Paint({
   return null;
 }
 
+// Draws the scene once more when a picture of it is wanted for the recording of the visit. The shadows are
+// left as they are.
+function Film({ rolling }: { rolling: boolean }) {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  const on = useRef(rolling);
+  useEffect(() => {
+    on.current = rolling;
+  }, [rolling]);
+  useEffect(() => {
+    film(() => {
+      if (!on.current) return false;
+      gl.shadowMap.needsUpdate = false;
+      gl.render(scene, camera);
+      return true;
+    });
+  }, [gl, scene, camera]);
+  return null;
+}
+
 // Gets the scene ready behind the cover, and then says so.
 function Rehearsal({ onProgress, onReady }: { onProgress: (share: number) => void; onReady: () => void }) {
   const gl = useThree((state) => state.gl);
@@ -473,6 +495,8 @@ export default function Stage({
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
     >
       <Paint quiet={quiet} live={live} thrifty={thrifty} onSlow={handleSlow} />
+      {/* Not behind the letter, and not on a machine that has enough to do as it is. */}
+      <Film rolling={live && !quiet && !ease} />
       <Frame tallest={Math.max(...guests.map((guest) => topOf(guest.look)))} room={room} />
       <Studio />
       <ambientLight intensity={0.5} />

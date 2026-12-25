@@ -1,8 +1,8 @@
-import type posthogSlim from "posthog-js/dist/module.slim";
+import type { PostHog } from "posthog-js/dist/module.slim";
 
-// Who comes by, and what they do with the card, counted by PostHog. Vercel counts the visits too
-// (src/main.tsx). Only the visit and the actions named here are sent: never what is written on the
-// card or in the letter, and nothing is recorded from the screen.
+// Who comes by, and what they do with the card, counted by PostHog, which also records the visit so
+// that it can be watched again (src/recording.ts). Vercel counts the visits too (src/main.tsx). Never sent:
+// what the letter says, and anyone's name.
 
 // The project's public key. It can only send events in, not read them.
 const KEY = "phc_yXqUK6W5AGziHTzZ8FfNKCHL5tmJ5dTuKMAbba7KVbw7";
@@ -17,7 +17,7 @@ export type Actions = {
   music_toggled: { on: boolean };
 };
 
-// Opening the card once with ?me=1 leaves this browser out of the counting, and ?me=0 puts it back.
+// Opening the card once with ?me=1 leaves this browser out of all of it, and ?me=0 puts it back.
 const ME = "merry-christmas-me";
 
 function readMine() {
@@ -41,7 +41,7 @@ function readMine() {
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 const { asked, mine } = import.meta.env.PROD && !local ? readMine() : { asked: null, mine: true };
 
-/** Whether this visit is counted: on the live address, and not in the host's own browser. */
+/** Whether this visit is counted and recorded: on the live address, and not in the host's own browser. */
 export const counted = !mine;
 
 /** Whether this visit is the one that leaves the browser "out" or puts it back "in". */
@@ -64,45 +64,41 @@ export async function visitor() {
   }
 }
 
-let posthog: typeof posthogSlim | undefined;
+let posthog: PostHog | undefined;
 let waiting: (() => void)[] = [];
 
 export function track<Name extends keyof Actions>(
   name: Name,
   ...[about]: Actions[Name] extends undefined ? [] : [Actions[Name]]
 ) {
-  if (!counted || !KEY) return;
+  if (!counted) return;
   const timestamp = new Date();
   const send = () => posthog?.capture(name, about, { timestamp });
   if (posthog) send();
   else waiting.push(send);
 }
 
+let draw = () => false;
+let begin = () => {};
+const begun = new Promise<void>((resolve) => (begin = resolve));
+
+/**
+ * The recording can begin: the scene has its canvas, or will do without. Before that the recorder would
+ * change how the canvas is made, and it is one thing less to load ahead of the scene. `picture` draws
+ * the scene there and then, so that a picture can be taken of it, and says whether it did.
+ */
+export function film(picture?: () => boolean) {
+  if (picture) draw = picture;
+  begin();
+}
+
 async function start() {
   try {
-    const library = (await import("posthog-js/dist/module.slim")).default;
-    library.init(KEY, {
-      api_host: HOST,
-      ui_host: "https://us.posthog.com",
-      person_profiles: "always",
-      persistence: "localStorage",
-      respect_dnt: true,
-      capture_pageview: true,
-      capture_pageleave: true,
-      // Everything that would look at the page itself stays off, whatever the project's settings say.
-      advanced_disable_flags: true,
-      autocapture: false,
-      rageclick: false,
-      capture_dead_clicks: false,
-      capture_heatmaps: false,
-      capture_exceptions: false,
-      capture_performance: false,
-      disable_session_recording: true,
-      disable_surveys: true,
-      disable_external_dependency_loading: true,
-    });
-    posthog = library;
+    posthog = (await import("./recording")).open(KEY, HOST, () => draw());
     waiting.forEach((send) => send());
+    await begun;
+    await import("posthog-js/dist/posthog-recorder");
+    posthog.startSessionRecording();
   } catch {
     // Blocked or offline: the card does without it.
   }
@@ -110,7 +106,7 @@ async function start() {
 }
 
 // It is fetched once the browser has a moment, so it does not hold up the wrapping.
-if (counted && KEY) {
+if (counted) {
   if ("requestIdleCallback" in window) window.requestIdleCallback(() => void start(), { timeout: 2000 });
   else setTimeout(() => void start(), 1500);
 }

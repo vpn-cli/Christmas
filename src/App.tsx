@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { track } from "./analytics";
+import { film, track } from "./analytics";
 import { allowSound, beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
@@ -150,7 +150,10 @@ export default function App() {
   const names = `${FRIENDS[0].name} & ${FRIENDS[1].name}`;
 
   const handleProgress = useCallback((share: number) => setProgress((before) => Math.max(before, share)), []);
-  const handleReady = useCallback(() => setReady(true), []);
+  const handleReady = useCallback(() => {
+    setReady(true);
+    film();
+  }, []);
   useEffect(() => {
     const timer = window.setTimeout(handleReady, PATIENCE);
     return () => window.clearTimeout(timer);
