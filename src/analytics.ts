@@ -21,25 +21,48 @@ export type Actions = {
 const ME = "merry-christmas-me";
 
 function readMine() {
+  const url = new URL(window.location.href);
+  const me = url.searchParams.get("me");
+  const asked = me === "1" ? "out" : me === "0" ? "in" : null;
+  if (me !== null) {
+    url.searchParams.delete("me");
+    window.history.replaceState(window.history.state, "", url);
+  }
   try {
-    const url = new URL(window.location.href);
-    const me = url.searchParams.get("me");
-    if (me === "1") localStorage.setItem(ME, "1");
-    if (me === "0") localStorage.removeItem(ME);
-    if (me !== null) {
-      url.searchParams.delete("me");
-      window.history.replaceState(window.history.state, "", url);
-    }
-    return localStorage.getItem(ME) === "1";
+    if (asked === "out") localStorage.setItem(ME, "1");
+    if (asked === "in") localStorage.removeItem(ME);
+    return { asked, mine: localStorage.getItem(ME) === "1" };
   } catch {
-    return false;
+    // A browser that keeps nothing is left out of this visit only.
+    return { asked, mine: asked === "out" };
   }
 }
 
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+const { asked, mine } = import.meta.env.PROD && !local ? readMine() : { asked: null, mine: true };
 
 /** Whether this visit is counted: on the live address, and not in the host's own browser. */
-export const counted = import.meta.env.PROD && !local && !readMine();
+export const counted = !mine;
+
+/** Whether this visit is the one that leaves the browser "out" or puts it back "in". */
+export const marked = asked;
+
+/**
+ * The code this browser's visits go by, as PostHog and its dashboard show it, if it has been counted
+ * before. PostHog makes it out of the number of the project and the id that it keeps in the browser.
+ */
+export async function visitor() {
+  try {
+    const { distinct_id: id } = JSON.parse(localStorage.getItem(`ph_${KEY}_posthog`) ?? "{}");
+    if (!id) return null;
+    const space = "932979b465c3442484670b66ec27bc22".match(/../g)!.map((pair) => parseInt(pair, 16));
+    const named = new Uint8Array([...space, ...new TextEncoder().encode(`843953:${id}`)]);
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", named));
+    return [...hash.slice(0, 4)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
 
 let posthog: typeof posthogSlim | undefined;
 let waiting: (() => void)[] = [];
