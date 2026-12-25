@@ -2,6 +2,8 @@
 
 A Christmas card for two friends, made as a small web page.
 
+It comes as a present: the screen is wrapped, tied with a ribbon and labelled, and Snoopy brings it along the ribbon while the card loads. "Unwrap to open" sends him off with the bow, and the paper tears.
+
 Three chibi figures hold hands and run on a little snowy Earth that turns under their feet. India and Japan are drawn on it from their real outlines, with a small model of the IIT Kharagpur main building at Kharagpur and one of the Institute of Science Tokyo's main building at Ōokayama. Each of the three has their initial floating over their head. Tapping a figure makes all three jump. A piece of speed mail opens a letter over the card, with a drawn sticker of the three on one page and the letter on the other. Its words are in `src/card.ts`.
 
 ## How it is made
@@ -21,10 +23,10 @@ Then open http://localhost:5180.
 
 There is no server and no database: the card is a folder of files, so all the work is in loading and drawing them well.
 
-- **The cover comes first.** It needs no 3D code. Everything else loads behind it, and the ribbon on the cover fills up as it does.
+- **The wrapping comes first** (`src/present`). It needs no 3D code. Everything else loads behind it, and how far Snoopy has come along the ribbon is how far that has got.
 - **The figures are built off the main thread,** in a Web Worker (`src/figure/build.worker.ts`), with fewer points on a phone than on a computer.
 - **The planet's map is a picture,** painted ahead of time. After changing what is on the map (`src/scene/atlas.ts`), run the dev server and open http://localhost:5180/bake.html, which paints it again into `public/world`.
-- **The scene is drawn once behind the cover** (`src/scene/prepare.ts`), so nothing is compiled or handed to the graphics card after it opens.
+- **Everything is drawn once behind the wrapping,** the scene (`src/scene/prepare.ts`) and the stickers and the letter on the page, so nothing is drawn for the first time while the paper tears.
 - **Things that never move against each other are one mesh** (`src/figure/Merged.tsx`), and the far side of the planet is not drawn.
 - **It steps down by itself.** Where drawing is slow, the picture gets a little coarser until it is smooth. Behind the open letter it is drawn only a few times a second.
 - **Browsers keep what they have.** `vercel.json` lets them keep the built files, whose names change with their contents, for a year, and the pictures and the song for an hour before asking again.

@@ -336,12 +336,12 @@ const SETTLED = 2600;
 // keeps moving at its own pace either way, so it is in step when the full picture comes back.
 function Paint({
   quiet,
-  shown,
+  live,
   thrifty,
   onSlow,
 }: {
   quiet: boolean;
-  shown: boolean;
+  live: boolean;
   // Shadows are drawn anew at every other picture.
   thrifty: boolean;
   onSlow: () => void;
@@ -351,7 +351,7 @@ function Paint({
   const judged = useRef({ since: 0, count: 0, spent: 0 });
 
   useFrame(({ gl, scene, camera }) => {
-    if (!shown) return;
+    if (!live) return;
     const now = performance.now();
     const took = now - last.current;
     if (quiet && took < 1000 / QUIET_RATE) return;
@@ -401,6 +401,7 @@ const EASIER = [1, 0.8, 0.64, 0.5];
 export default function Stage({
   guests,
   room,
+  live,
   shown,
   still,
   quiet,
@@ -415,6 +416,8 @@ export default function Stage({
   guests: Guest[];
   // Where the friends go, where the page leaves them a space.
   room: Room | null;
+  // Whether the card is open, and whether the friends are out.
+  live: boolean;
   shown: boolean;
   still: boolean;
   // In the background, behind the letter: drawn small and seldom.
@@ -466,10 +469,10 @@ export default function Stage({
       dpr={quiet ? 0.5 : sharp}
       camera={{ position: [0, 4, 20], fov: FOV }}
       // Once it is ready it waits, without drawing, until the cover opens.
-      frameloop={visible && (shown || !ready) ? "always" : "never"}
+      frameloop={visible && (live || !ready) ? "always" : "never"}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
     >
-      <Paint quiet={quiet} shown={shown} thrifty={thrifty} onSlow={handleSlow} />
+      <Paint quiet={quiet} live={live} thrifty={thrifty} onSlow={handleSlow} />
       <Frame tallest={Math.max(...guests.map((guest) => topOf(guest.look)))} room={room} />
       <Studio />
       <ambientLight intensity={0.5} />

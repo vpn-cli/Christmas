@@ -2,7 +2,8 @@ import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, use
 import { allowSound, beatLength, beatNow, flourish, loadMusic, startMusic, stopMusic } from "./audio/music";
 import { FRIENDS, HOST } from "./card";
 import { Letter } from "./letter/Letter";
-import { Envelope, STICKERS } from "./letter/Mail";
+import { Envelope } from "./letter/Mail";
+import { GONE, OUT, Present } from "./present/Present";
 import type { Room } from "./scene/Stage";
 import { Stickers } from "./stickers/Stickers";
 
@@ -124,7 +125,11 @@ function SoundIcon({ on }: { on: boolean }) {
 
 export default function App() {
   const still = useReducedMotion();
+  // The card opens as its wrapping begins to tear. A moment later the friends jump out, and then the
+  // wrapping is gone.
   const [opened, setOpened] = useState(false);
+  const [out, setOut] = useState(false);
+  const [gone, setGone] = useState(false);
   // The scene is made ready behind the cover: how far along that is, and whether it is done. A tap
   // before then is kept, and opens the card as soon as it can.
   const [progress, setProgress] = useState(0);
@@ -161,6 +166,12 @@ export default function App() {
     startMusic();
     setSound(true);
   }, [asked, ready, opened]);
+
+  useEffect(() => {
+    if (!opened) return;
+    const timers = [window.setTimeout(() => setOut(true), still ? 0 : OUT), window.setTimeout(() => setGone(true), GONE)];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [opened, still]);
 
   const ask = () => {
     allowSound();
@@ -224,7 +235,8 @@ export default function App() {
               <Stage
                 guests={people}
                 room={room}
-                shown={opened}
+                live={opened}
+                shown={out}
                 still={still}
                 quiet={quiet}
                 beat={beatNow}
@@ -308,27 +320,9 @@ export default function App() {
           <SoundIcon on={sound} />
         </button>
 
-        <div
-          className={ready ? "cover is-ready" : "cover"}
-          inert={opened}
-          style={{ "--along": ready ? 1 : progress } as React.CSSProperties}
-        >
-          <div className="cover__half cover__half--left" />
-          <div className="cover__half cover__half--right" />
-          {/* The ribbon is a road, and the card is on its way along it while the scene is made ready. */}
-          <div className="cover__road" aria-hidden="true">
-            <span className="cover__rider">
-              <img src={`${STICKERS}snoopy-v1/r5c2.png`} alt="" draggable={false} />
-            </span>
-          </div>
-          <button type="button" className="cover__tag" onClick={ask} autoFocus>
-            <span className="cover__for">Speed mail for</span>
-            <span className="cover__names">{names}</span>
-            <span className="cover__open" role="status">
-              {ready ? "Tap to open" : asked ? "Opening in a moment" : "On its way"}
-            </span>
-          </button>
-        </div>
+        {!gone && (
+          <Present to={names} from={HOST.name} along={progress} ready={ready} asked={asked} open={opened} onOpen={ask} />
+        )}
       </div>
 
       {letter && <Letter people={people} still={still} onClose={closeLetter} />}
